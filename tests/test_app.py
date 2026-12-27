@@ -360,16 +360,35 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(self.level("b", "contrast"), 50)
         self.c.close()
 
-    def test_restore_and_switch_back_on(self):
+    def test_restore_only_restores_and_undo_goes_back(self):
         before = json.loads(json.dumps(self.hw.real))
-        self.c.change({"a": STRONG})
+        self.c.change({"a": STRONG, "b": STRONG})
+        for _ in range(2):  # pressing it again changes nothing
+            self.c.restore()
+            self.settle(self.c)
+            self.assertEqual(self.hw.real, before)
+            self.assertEqual(self.c.settings("a"), P.NEUTRAL)
+        self.c.undo()
+        self.settle(self.c)
+        self.assertEqual((self.level("a"), self.level("b")), (30, 30))
         self.c.restore()
+        self.c.change({"b": {**P.NEUTRAL, "brightness": 50}})
         self.settle(self.c)
-        self.assertEqual(self.hw.real, before)
-        self.c.turn_on()
-        self.settle(self.c)
-        self.assertEqual(self.level("a"), 30)
+        self.assertEqual((self.level("a"), self.level("b")), (100, 50))  # "a" does not get its old colours back
         self.c.close()
+
+    def test_undo_after_the_restore_command(self):
+        self.c.change({"a": STRONG})
+        self.c.close()
+        store = P.Store(self.tmp.name)
+        store.save_state(False, store.load_state()[1])  # what restore.bat leaves behind
+        c = self.start()
+        self.settle(c)
+        self.assertEqual((c.on, c.settings("a"), self.level("a")), (False, P.NEUTRAL, 100))
+        c.undo()
+        self.settle(c)
+        self.assertEqual((c.on, self.level("a")), (True, 30))
+        c.close()
 
 
 class ColourTest(unittest.TestCase):
@@ -428,11 +447,14 @@ class LanguageTest(unittest.TestCase):
     def test_choice_is_remembered_and_english_is_the_default(self):
         with tempfile.TemporaryDirectory() as t:
             s = P.Store(t)
-            self.assertEqual(s.load_language(), "en")
-            s.save_language("ja")
-            self.assertEqual(s.load_language(), "ja")
-            s.save_language("xx")
-            self.assertEqual(s.load_language(), "en")
+            self.assertEqual((s.option("language"), s.option("profile_view")), ("en", "icons"))
+            s.set_option("language", "ja")
+            s.set_option("profile_view", "list")  # one choice does not wipe the other
+            self.assertEqual((s.option("language"), s.option("profile_view")), ("ja", "list"))
+            s.set_option("language", ["xx"])
+            self.assertEqual(s.option("language"), "en")
+            s.options_file.write_text("[]", "utf-8")
+            self.assertEqual(s.option("language"), "en")
 
 
 class ShortcutTest(unittest.TestCase):

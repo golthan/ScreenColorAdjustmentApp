@@ -1,4 +1,4 @@
-"""How the app looks and moves: light cards, a drifting colour wave, and presets drawn as small landscapes."""
+"""How the app looks and moves: light cards, a drifting colour wave, and presets drawn as small pictures."""
 import ctypes
 import math
 from pathlib import Path
@@ -33,6 +33,7 @@ QPushButton:disabled {{ background: #f0f2f9; color: {FADED}; }}
 QPushButton#primary {{ background: {ACCENT}; color: #ffffff; font-weight: 600; }}
 QPushButton#primary:hover {{ background: {ACCENT_DARK}; }}
 QPushButton#primary:focus {{ border-color: {TEXT}; }}
+QPushButton:checked {{ background: #dcd8ff; color: {ACCENT_DARK}; font-weight: 600; }}
 QListWidget {{ background: transparent; border: none; outline: none; }}
 QListWidget::item {{ padding: 10px; margin: 3px; border-radius: 10px; background: {CONTROL}; color: {TEXT}; }}
 QListWidget::item:hover {{ background: #dbe1f8; }}
@@ -132,37 +133,88 @@ def _seen(rgb, s):
 
 
 def scene(settings, size):
-    """A small landscape in the colours the preset would give it."""
+    """A kitten peeking over a flowery hill, in the colours the preset would give it."""
     def c(*rgb):
         return _seen(rgb, settings)
 
-    w, h = size.width(), size.height()
+    def dot(colour, x, y, rx, ry=None):
+        p.setPen(Qt.NoPen)
+        p.setBrush(colour)
+        p.drawEllipse(QPointF(x, y), rx, ry or rx)
+
+    def line(colour, width, *curves):
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(colour, width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        for x, y, cx, cy, x2, y2 in curves:
+            path = QPainterPath(QPointF(x, y))
+            path.quadTo(cx, cy, x2, y2)
+            p.drawPath(path)
+
+    def ear(side, colour, *points):
+        path = QPainterPath(QPointF(side * points[0][0], points[0][1]))
+        for (cx, cy), (x, y) in zip(points[1::2], points[2::2]):
+            path.quadTo(side * cx, cy, side * x, y)
+        p.setPen(Qt.NoPen)
+        p.fillPath(path, colour)
+
     pix = QPixmap(size * 2)
     pix.setDevicePixelRatio(2)
     p = QPainter(pix)
     p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(Qt.NoPen)
-    sky = QLinearGradient(0, 0, 0, h)
-    sky.setColorAt(0, c(74, 150, 240))
-    sky.setColorAt(.75, c(214, 236, 255))
-    p.fillRect(QRectF(0, 0, w, h), sky)
-    p.setBrush(c(255, 214, 70))
-    p.drawEllipse(QPointF(w * .76, h * .3), h * .13, h * .13)
-    p.setBrush(c(255, 255, 255))
-    for x, y, r in ((.2, .27, .08), (.28, .23, .11), (.37, .28, .08)):
-        p.drawEllipse(QPointF(w * x, h * y), h * r * 1.3, h * r)
-    for colour, base, swing, phase in ((c(126, 196, 130), .62, .1, .4), (c(52, 150, 98), .78, .08, 2.6)):
-        hill = QPainterPath(QPointF(0, h))
-        for i in range(25):
-            hill.lineTo(w * i / 24, h * (base + swing * math.sin(phase + i / 24 * 5)))
-        hill.lineTo(w, h)
+    # Drawn 100 high with 0 in the middle. Cards crop the sides and cover the lowest quarter with the name.
+    p.translate(size.width() / 2, 0)
+    p.scale(size.height() / 100, size.height() / 100)
+    half = 50 * size.width() / size.height()
+    white, ink, pink, orange = c(255, 252, 246), c(72, 52, 66), c(255, 150, 170), c(250, 172, 96)
+
+    sky = QLinearGradient(0, 0, 0, 78)
+    sky.setColorAt(0, c(112, 190, 255))
+    sky.setColorAt(1, c(255, 226, 238))
+    p.fillRect(QRectF(-half, 0, 2 * half, 100), sky)
+    dot(c(255, 236, 150), 50, 24, 14)
+    dot(c(255, 208, 64), 50, 24, 11)
+    line(ink, 1.3, (44.5, 23, 46, 21, 47.5, 23), (52.5, 23, 54, 21, 55.5, 23), (48, 26, 50, 29, 52, 26))
+    for x, y, r in ((-58, 27, 6), (-49, 22, 9), (-39, 26, 7), (-49, 25, 8)):
+        dot(white, x, y, r * 1.15, r)
+    p.fillRect(QRectF(-58, 27, 19, 6), white)
+
+    for side, colour in ((-1, orange), (1, c(150, 116, 112))):
+        ear(side, colour, (23, 45), (25, 28), (21, 17), (17, 16), (5, 31))
+        ear(side, pink, (19, 37), (20, 28), (18.5, 23), (16, 23), (10, 31))
+    head = QPainterPath()
+    head.addEllipse(QPointF(0, 48), 27, 21)
+    p.fillPath(head, white)
+    p.save()
+    p.setClipPath(head)
+    dot(orange, -19, 32, 15, 11)
+    dot(c(150, 116, 112), 20, 31, 14, 10)
+    p.restore()
+    for side in (-1, 1):
+        dot(ink, side * 11.5, 48, 3.9, 4.8)
+        dot(white, side * 11.5 + 1.3, 46, 1.6)
+        dot(white, side * 11.5 - 1.2, 50, .8)
+        dot(pink, side * 18.5, 55, 4.2, 2.5)
+    dot(pink, 0, 52, 1.9, 1.3)
+    line(ink, 1.4, (-5, 54.5, -2.5, 58.5, 0, 54.5), (0, 54.5, 2.5, 58.5, 5, 54.5))
+    heart = QPainterPath(QPointF(26, 21))
+    heart.cubicTo(17, 14, 21, 8, 26, 12.5)
+    heart.cubicTo(31, 8, 35, 14, 26, 21)
+    p.fillPath(heart, c(240, 74, 98))
+
+    for colour, base, bend in ((c(140, 212, 134), 66, 5), (c(86, 180, 110), 80, -5)):
+        hill = QPainterPath(QPointF(-half, 100))
+        hill.lineTo(-half, base + bend)
+        hill.quadTo(0, base - bend, half, base + bend)
+        hill.lineTo(half, 100)
         p.fillPath(hill, colour)
-    p.setBrush(c(255, 246, 236))
-    p.drawRect(QRectF(w * .3, h * .62, w * .13, h * .2))
-    roof = QPainterPath(QPointF(w * .27, h * .63))
-    roof.lineTo(w * .365, h * .46)
-    roof.lineTo(w * .46, h * .63)
-    p.fillPath(roof, c(232, 78, 74))
+    for side in (-1, 1):
+        dot(white, side * 13, 67, 6.2, 5)
+        line(c(214, 190, 190), 1, *((side * 13 + x, 67.5, side * 13 + x, 69, side * 13 + x, 70.5) for x in (-2, 2)))
+    for x, y, colour in ((-55, 70, pink), (-36, 72, c(255, 226, 90)), (36, 72, c(190, 140, 240)), (55, 70, pink),
+                         (-20, 90, white), (24, 92, pink), (-52, 90, c(190, 140, 240)), (54, 91, c(255, 226, 90))):
+        for turn in range(5):
+            dot(colour, x + 2.7 * math.sin(turn * 1.2566), y - 2.7 * math.cos(turn * 1.2566), 2)
+        dot(c(250, 172, 60) if colour != c(255, 226, 90) else white, x, y, 1.6)
     p.end()
     return pix
 

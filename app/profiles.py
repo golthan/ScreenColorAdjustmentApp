@@ -16,6 +16,7 @@ NEUTRAL = {k: v[2] for k, v in LIMITS.items()}
 SPECS = {"name": "Display name", "panel": "Panel (IPS, VA, OLED…)", "size": "Size (inches)",
          "nits": "Peak brightness (nits)", "gamut": "Color gamut (such as 99% sRGB)",
          "gamma": "Gamma", "white": "Color temperature (K)"}
+OPTIONS = {"language": list(LANGUAGES), "profile_view": ["icons", "list"]}
 MAX_FILE = 1_000_000
 
 
@@ -206,12 +207,17 @@ class Store:
     def save_state(self, enabled, displays):
         save_json(self.state_file, {"enabled": enabled, "displays": displays})
 
-    def load_language(self):
+    def _options(self):
         try:
-            code = json.loads(self.options_file.read_text("utf-8"))["language"]
-            return code if code in LANGUAGES else "en"
-        except (OSError, ValueError, KeyError, TypeError):
-            return "en"
+            found = json.loads(self.options_file.read_text("utf-8"))
+            return found if isinstance(found, dict) else {}
+        except (OSError, ValueError):
+            return {}
 
-    def save_language(self, code):
-        save_json(self.options_file, {"language": code})
+    def option(self, name):
+        """What the user chose, or the default, which is the first choice."""
+        chosen = self._options().get(name)
+        return chosen if chosen in OPTIONS[name] else OPTIONS[name][0]
+
+    def set_option(self, name, value):
+        save_json(self.options_file, {**self._options(), name: value})

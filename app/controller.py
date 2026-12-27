@@ -27,10 +27,13 @@ class Controller(QObject):
         self.store, self.applier = Store(folder), Applier(folder)
         # kept: what is saved. live: what is on screen; differs only while a very dark level is on trial.
         self.kept_on, self.kept = self.store.load_state()
+        self.before = None
+        if not self.kept_on and any(e["settings"] != NEUTRAL for e in self.kept.values()):
+            self.before = (True, self._snapshot()[1])  # restore.bat was used: Undo can still bring these back
+            self._clear()
         self.on, self.live = self.kept_on, copy.deepcopy(self.kept)
         self.displays = []
         self.seconds_left = 0
-        self.before = None
         self._last_change = 0
         self._busy = False
         self._again = None
@@ -145,20 +148,21 @@ class Controller(QObject):
             self._store()
 
     def restore(self):
-        """Original colours now. The settings stay stored so they can be switched back on."""
+        """Original colours now, and that is all it does; Undo is the way back."""
         self.flush()
         self._end_trial()
         if self.kept_on:
             self.before, self._last_change = self._snapshot(), 0
         self.on = self.kept_on = False
+        self._clear()
         self.live = copy.deepcopy(self.kept)
         self._save()
         self._sync()
         self.changed.emit()
 
-    def turn_on(self):
-        self.on = True
-        self._commit()
+    def _clear(self):
+        for entry in self.kept.values():
+            entry["settings"] = dict(NEUTRAL)
 
     def set_specs(self, key, specs):
         for state in (self.kept, self.live):

@@ -1,7 +1,7 @@
 """The main window. Shows the controller's state and passes on what the user does."""
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QIcon
-from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -203,18 +203,29 @@ class Window(QWidget):
         page = QWidget()
         body = QHBoxLayout(page)
         body.setContentsMargins(20, 14, 20, 8)
+        body.setSpacing(14)
         card, box = panel(tr("Saved profiles"))
         hint = QLabel(tr("A profile remembers the colors of every display. Double-click to use one."))
         hint.setObjectName("quiet")
-        box.addWidget(hint)
-        line = QHBoxLayout()
+        hint.setWordWrap(True)
+        top = QHBoxLayout()
+        top.addWidget(hint, 1)
+        views = QButtonGroup(card)  # one of them is always on
+        for view, text in (("icons", tr("Icons")), ("list", tr("List"))):
+            b = QPushButton(text)
+            b.setCheckable(True)
+            b.setChecked(view == self.c.store.option("profile_view"))
+            b.clicked.connect(lambda _=False, view=view: self.guard(lambda: self.set_profile_view(view)))
+            views.addButton(b)
+            top.addWidget(b)
+        box.addLayout(top)
         self.profiles = QListWidget()
         self.profiles.setAccessibleName(tr("Profile list"))
-        self.profiles.setIconSize(QSize(112, 56))
         self.profiles.itemDoubleClicked.connect(lambda _item: self.guard(self.use_profile))
         self.profiles.currentRowChanged.connect(self.show_profile_buttons)
-        line.addWidget(self.profiles, 1)
-        buttons = QVBoxLayout()
+        box.addWidget(self.profiles, 1)
+        body.addWidget(card, 1)
+        card, buttons = panel(tr("Actions"))
         self.need_profile = []
         for text, action, needs in ((tr("Save current colors…"), self.save_new, False), (tr("Use"), self.use_profile, True),
                                     (tr("Update with current colors"), self.overwrite, True),
@@ -228,8 +239,6 @@ class Window(QWidget):
             if needs:
                 self.need_profile.append(b)
         buttons.addStretch(1)
-        line.addLayout(buttons)
-        box.addLayout(line, 1)
         body.addWidget(card)
         return page
 
@@ -304,11 +313,11 @@ class Window(QWidget):
         policy = self.trial.sizePolicy()
         policy.setRetainSizeWhenHidden(True)
         self.trial.setSizePolicy(policy)
-        self.back, self.power = QPushButton(tr("Undo")), QPushButton()
+        self.back, restore = QPushButton(tr("Undo")), QPushButton(tr("Restore original colors"))
         self.back.clicked.connect(self.c.undo)
-        self.power.clicked.connect(lambda: self.c.restore() if self.c.on else self.c.turn_on())
+        restore.clicked.connect(self.c.restore)
         line.addWidget(self.status, 1)
-        for w in (self.trial, self.back, self.power):
+        for w in (self.trial, self.back, restore):
             line.addWidget(w)
         return bar
 
@@ -374,8 +383,6 @@ class Window(QWidget):
         if self.c.seconds_left:
             self.countdown.show_left(self.c.seconds_left)
         self.back.setEnabled(bool(self.c.before or self.c.seconds_left))
-        self.power.setText(tr("Restore original colors") if self.c.on else tr("Turn saved colors back on"))
-        self.power.setEnabled(self.c.on or any(d.key in self.c.kept for d in self.c.displays))
 
     def show_hotkey(self, ok):
         self.hotkey_ok = ok
@@ -426,14 +433,24 @@ class Window(QWidget):
     def fill_profiles(self, choose=None):
         choose = choose or self.chosen()
         self.profiles.clear()
+        icons = self.c.store.option("profile_view") == "icons"
+        size = QSize(124, 88) if icons else QSize(112, 56)
+        self.profiles.setViewMode(QListWidget.IconMode if icons else QListWidget.ListMode)
+        self.profiles.setMovement(QListWidget.Static)
+        self.profiles.setResizeMode(QListWidget.Adjust)
+        self.profiles.setIconSize(size)
         for name in self.c.store.names():
             entries = self.c.store.load(name)["displays"].values()
             about = "\n".join(f"{e['specs'].get('name') or e['label']}: {describe(e['settings'])}" for e in entries)
             first = next(iter(entries), {"settings": NEUTRAL})["settings"]
-            picture, icon = scene(first, QSize(112, 56)), QIcon()
+            picture, icon = scene(first, size), QIcon()
             for mode in (QIcon.Normal, QIcon.Selected):  # otherwise Qt tints the selected one
                 icon.addPixmap(picture, mode)
-            item = QListWidgetItem(icon, f"{name}\n{about}")
+            item = QListWidgetItem(icon, name if icons else f"{name}\n{about}")
+            if icons:
+                item.setSizeHint(QSize(156, 144))
+                item.setToolTip(f"{name}\n{about}")
+                item.setData(Qt.AccessibleDescriptionRole, about)
             item.setData(Qt.UserRole, name)
             self.profiles.addItem(item)
             if name == choose:
@@ -442,13 +459,17 @@ class Window(QWidget):
             self.profiles.setCurrentRow(0)
         self.show_profile_buttons()
 
+    def set_profile_view(self, view):
+        self.c.store.set_option("profile_view", view)
+        self.fill_profiles()
+
     def show_profile_buttons(self):
         for b in self.need_profile:
             b.setEnabled(bool(self.chosen()))
 
     def current_displays(self):
         """Displays as they are now, keeping stored ones that are unplugged."""
-        out = dict(self.c.live) if self.c.on else {}
+        out = dict(self.c.live)
         for d in self.c.displays:
             out.setdefault(d.key, self.c._entry(d.key))
         return out

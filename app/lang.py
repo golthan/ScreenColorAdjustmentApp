@@ -112,6 +112,9 @@ TEXTS = {
     "A profile remembers the colors of every display. Double-click to use one.": (
         "Mỗi profile nhớ màu của tất cả các màn. Bấm đúp để dùng.",
         "プロファイルはすべての画面の色を記憶します。ダブルクリックで適用します。", "配置文件会记住所有显示器的颜色。双击即可使用。"),
+    "Actions": ("Thao tác", "操作", "操作"),
+    "Icons": ("Ô vuông", "アイコン", "图标"),
+    "List": ("Danh sách", "リスト", "列表"),
     "Profile list": ("Danh sách profile", "プロファイル一覧", "配置文件列表"),
     "Save current colors…": ("Lưu màu hiện tại…", "現在の色を保存…", "保存当前颜色…"),
     "Use": ("Dùng", "適用", "使用"),
@@ -206,7 +209,6 @@ TEXTS = {
     "Keep this level": ("Giữ mức này", "この設定を保つ", "保留此设置"),
     "Undo": ("Hoàn tác", "元に戻す", "撤销"),
     "Restore original colors": ("Khôi phục màu gốc", "元の色に戻す", "恢复原始颜色"),
-    "Turn saved colors back on": ("Bật lại màu đã lưu", "保存した色を再び適用", "重新启用已保存的颜色"),
     "Goes back in {seconds} seconds": (
         "Tự hoàn tác sau {seconds} giây", "{seconds} 秒後に元に戻ります", "{seconds} 秒后自动撤销"),
     "Note: {text}": ("Lưu ý: {text}", "注意：{text}", "注意：{text}"),

@@ -97,7 +97,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP)
     store = Store(FOLDER)
-    lang.use(store.load_language())
+    lang.use(store.option("language"))
     restoring = "--restore" in sys.argv
     if tell_running_app(b"restore" if restoring else b"show"):
         return 0
@@ -130,7 +130,7 @@ def main():
 
     def choose_language(code):
         lang.use(code)
-        store.save_language(code)
+        store.set_option("language", code)
         look.dress(app)
         window.build()
 
