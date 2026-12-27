@@ -93,7 +93,6 @@ Good to know:
 Python and PySide6, with direct Windows calls through `ctypes`. You need [Python 3.10 or newer](https://www.python.org/downloads/).
 
 - `run.bat` starts the app from the source. The first start downloads about 80 MB.
-- `shortcut.bat` puts that version on the desktop and in the Start menu.
 - `build.bat` makes the zip file for a release.
 
 To run the tests:

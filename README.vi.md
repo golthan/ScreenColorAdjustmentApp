@@ -94,7 +94,6 @@ Cần biết:
 App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Bạn cần [Python 3.10 trở lên](https://www.python.org/downloads/).
 
 - `run.bat` mở app từ mã nguồn. Lần đầu tải khoảng 80 MB.
-- `shortcut.bat` đưa bản này ra màn hình nền và menu Start.
 - `build.bat` tạo file zip để phát hành.
 
 Để chạy test:
