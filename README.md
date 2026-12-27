@@ -101,6 +101,7 @@ Python and PySide6, with direct Windows calls through `ctypes`. You need [Python
 
 - `run.bat` starts the app from the source. The first start downloads about 80 MB.
 - `build.bat` makes the setup program and the zip file for a release. It needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+- To publish a version, change `VERSION` in `tools/build.py`, commit, and push a tag such as `v1.0.1` with a message (`git tag -a`). GitHub then builds both files and publishes the release with that message.
 
 To run the tests:
 

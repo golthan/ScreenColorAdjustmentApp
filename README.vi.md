@@ -102,6 +102,7 @@ App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Bạn 
 
 - `run.bat` mở app từ mã nguồn. Lần đầu tải khoảng 80 MB.
 - `build.bat` tạo bộ cài và file zip để phát hành. Cần có [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+- Để phát hành bản mới, đổi `VERSION` trong `tools/build.py`, commit rồi push một tag như `v1.0.1` có lời nhắn (`git tag -a`). GitHub sẽ tự đóng gói cả hai file và đăng Release kèm lời nhắn đó.
 
 Để chạy test:
 
