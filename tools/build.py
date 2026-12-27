@@ -10,7 +10,7 @@ from pathlib import Path
 
 import PyInstaller.__main__
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ROOT = Path(__file__).parents[1]
 DIST = ROOT / "dist"
 sys.path.insert(0, str(ROOT / "app"))
@@ -26,7 +26,8 @@ MODULES = ("ssl", "_ssl", "_hashlib", "bz2", "_bz2", "lzma", "_lzma", "_decimal"
 UNUSED = ("api-ms-win-*.dll", "ucrtbase.dll", "libcrypto*", "libssl*", "PySide6/opengl32sw.dll", "PySide6/Qt6Svg.dll",
           "PySide6/translations", "PySide6/plugins/generic", "PySide6/plugins/iconengines", "PySide6/plugins/tls",
           "PySide6/plugins/networkinformation", "PySide6/plugins/platforms/q[!w]*.dll",
-          "PySide6/plugins/imageformats/q[!i]*.dll", "PySide6/plugins/imageformats/qicns.dll")
+          "PySide6/plugins/imageformats/q[!i]*.dll", "cv2/opencv_videoio_ffmpeg*.dll", "PIL/_avif*", "PIL/_imagingft*", "PIL/_webp*",
+          "PIL/_imagingcms*", "PIL/_imagingtk*", "PySide6/plugins/imageformats/qicns.dll")
 
 numbers = tuple(map(int, VERSION.split("."))) + (0,)
 fields = {"CompanyName": "Golthan", "FileDescription": "ScreenTune", "FileVersion": VERSION, "InternalName": "ScreenTune",
@@ -61,9 +62,16 @@ with tempfile.TemporaryDirectory() as work:
         "DLL files in _internal\\PySide6 and _internal\\shiboken6, which you may replace with your own build.\n"
         "Source: https://download.qt.io/official_releases/QtForPython/ and https://download.qt.io/official_releases/qt/\n\n"
         f"It includes Python {sys.version.split()[0]} under the PSF License, https://docs.python.org/3/license.html\n"
+        "OpenCV (Apache 2.0), NumPy (BSD), Pillow (MIT-CMU) and pi-heif (BSD, with libheif and libde265 under the GNU LGPL\n"
+        "version 3, as the separate file libheif*.dll). Their full texts are in the folders next to this file.\n"
         "and the PyInstaller start program under the GPL with an exception that allows any use,\n"
         "https://pyinstaller.org/en/stable/license.html\n", "utf-8")
     shutil.copy(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python.txt")
+    for name in ("opencv-python-headless", "numpy", "pillow", "pi-heif"):
+        for f in metadata.files(name):
+            if ".dist-info" in f.parts[0] and "LICENSE" in f.name.upper():
+                (notices / name).mkdir(exist_ok=True)
+                shutil.copy(f.locate(), notices / name / f"{len(list((notices / name).iterdir())) + 1}-{f.name}.txt")
     for name in ("LGPL-3.0.txt", "GPL-3.0.txt"):
         shutil.copy(ROOT / "licenses" / name, notices / name)
 

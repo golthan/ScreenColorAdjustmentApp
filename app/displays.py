@@ -135,6 +135,7 @@ class Display:
     ramp_ok: bool
     mhc2_ok: bool
     edid: dict
+    rect: tuple = (0, 0, 1920, 1080)  # left, top, width, height in real pixels
     levels: dict = field(default_factory=dict)  # name -> [raw value, raw maximum]
 
 
@@ -171,7 +172,7 @@ def _monitors():
         mi.size = C.sizeof(mi)
         if u32.GetMonitorInfoW(h, C.byref(mi)):
             r = mi.rect
-            out[mi.dev] = (h, r.right - r.left, r.bottom - r.top)
+            out[mi.dev] = (h, r.left, r.top, r.right - r.left, r.bottom - r.top)
         return True
 
     u32.EnumDisplayMonitors(None, None, cb, 0)
@@ -243,13 +244,13 @@ def enumerate_displays():
         dd = DisplayDevice()
         dd.cb = C.sizeof(dd)
         u32.EnumDisplayDevicesW(gdi, 0, C.byref(dd), 0)
-        hmon, w, h = mons[gdi]
+        hmon, x, y, w, h = mons[gdi]
         d = Display(key="", path=name.path, model=name.path.split("#")[1], port=name.path.split("#")[2],
                     label=name.name or name.path.split("#")[1], gdi=gdi,
                     adapter=s.adapter, source=s.id, hmon=hmon, devkey=dd.key,
                     connector=CONNECTORS.get(t.tech, "Other port"),
                     mode=f"{w}×{h}, {round(t.num / max(t.den, 1))} Hz",
-                    internal=t.tech in INTERNAL, hdr=hdr, ramp_ok=bool(vcgt.ok) and not hdr,
+                    internal=t.tech in INTERNAL, rect=(x, y, w, h), hdr=hdr, ramp_ok=bool(vcgt.ok) and not hdr,
                     mhc2_ok=bool(mhc2.ok) and mhc2.rows == 3 and not hdr, edid=_read_edid(name.path))
         d.levels = read_levels(d)
         rows.append(d)

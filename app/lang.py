@@ -40,7 +40,102 @@ TEXTS = {
         "選択中の画面の明るさ、色温度、ガンマ、RGB、彩度、色相を他の画面にも設定します。"
         "コントラストは機種ごとに目盛りが異なるため変更しません。",
         "将所选显示器的亮度、色温、伽马、RGB、饱和度和色相应用到其他显示器。对比度的刻度因显示器而异，因此保持不变。"),
+    "Also removes what the photo found for this display.": (
+        "Bỏ luôn kết quả cân bằng ảnh của màn này.", "この画面の写真による補正も消えます。", "同时清除此显示器的照片匹配结果。"),
+    "Other displays follow this one": ("Các màn khác chỉnh theo màn này", "他の画面も連動させる", "其他显示器跟随此显示器"),
+    "Every change goes to all displays, except contrast. What a photo found for each display stays.": (
+        "Mọi thay đổi áp dụng cho tất cả các màn, trừ tương phản. Kết quả cân bằng ảnh của từng màn vẫn giữ nguyên.",
+        "コントラスト以外の変更がすべての画面に反映されます。写真による各画面の補正は保たれます。",
+        "除对比度外，所有更改都会应用到全部显示器。各显示器的照片匹配结果会保留。"),
     "Reset this display": ("Đặt lại màn này", "この画面をリセット", "重置此显示器"),
+    # photo
+    "Photo": ("Ảnh chụp", "写真", "照片"),
+    "Take the photo": ("Chụp ảnh", "写真を撮る", "拍照"),
+    "Turn off HDR and Night Light. The displays should have been on for 30 minutes.": (
+        "Tắt HDR và Night Light. Các màn nên bật sẵn được 30 phút.",
+        "HDR と夜間モードをオフにします。画面は点灯してから 30 分ほど待ちます。", "关闭 HDR 和夜间模式。显示器应已开启 30 分钟。"),
+    "Darken the room and wipe the lens. No flash and no filter.": (
+        "Làm tối phòng và lau ống kính. Không dùng đèn flash, không dùng bộ lọc.",
+        "部屋を暗くし、レンズを拭きます。フラッシュとフィルターは使いません。", "让房间变暗并擦拭镜头。不要使用闪光灯和滤镜。"),
+    "Click the button below. Every display then shows a color chart.": (
+        "Bấm nút bên dưới. Mỗi màn sẽ hiện một bảng màu.",
+        "下のボタンを押すと、すべての画面にカラーチャートが表示されます。", "点击下面的按钮，每台显示器都会显示一张色卡。"),
+    "From your usual seat, take one photo of all displays, with every corner in it.": (
+        "Từ chỗ ngồi hằng ngày, chụp tất cả các màn trong một ảnh, thấy đủ mọi góc màn.",
+        "いつもの席から、すべての画面を四隅まで入れて 1 枚に撮ります。", "在平时的座位上，用一张照片拍下所有显示器，并拍到每个角。"),
+    "Tap and hold on a white square, then lower the exposure a little, so that white looks light gray.": (
+        "Chạm giữ vào một ô trắng, rồi giảm sáng một chút để ô trắng trông hơi xám.",
+        "白いマスを長押しし、白が薄い灰色に見えるまで露出を少し下げます。", "长按一个白色方块，然后略微降低曝光，让白色看起来像浅灰色。"),
+    "Click or press Esc to close the charts. Send the original photo to this computer by cable or as a file. Chat apps "
+    "shrink pictures.": (
+        "Bấm chuột hoặc phím Esc để đóng bảng màu. Gửi ảnh gốc vào máy này qua cáp hoặc gửi dạng tệp. "
+        "App chat thường nén ảnh.",
+        "クリックか Esc キーでチャートを閉じます。元の写真をケーブルか「ファイル」としてこのパソコンに送ります。"
+        "チャットアプリは画像を圧縮します。",
+        "点击或按 Esc 关闭色卡。用数据线或以“文件”形式把原图传到这台电脑。聊天软件会压缩图片。"),
+    "Show the color charts": ("Hiện bảng màu", "カラーチャートを表示", "显示色卡"),
+    "Check the photo": ("Kiểm tra ảnh", "写真の確認", "检查照片"),
+    "Drop the photo here": ("Kéo thả ảnh vào đây", "ここに写真をドロップ", "将照片拖放到这里"),
+    "Choose a photo…": ("Chọn ảnh…", "写真を選択…", "选择照片…"),
+    "Paste": ("Dán", "貼り付け", "粘贴"),
+    "Checking the photo…": ("Đang kiểm tra ảnh…", "写真を確認しています…", "正在检查照片…"),
+    "The photo is good.": ("Ảnh đạt.", "写真は良好です。", "照片合格。"),
+    "The photo is good, but matching needs at least two displays.": (
+        "Ảnh đạt, nhưng cần ít nhất hai màn mới cân màu được.", "写真は良好ですが、色を合わせるには画面が 2 台以上必要です。",
+        "照片合格，但至少需要两台显示器才能匹配颜色。"),
+    "{name}: color difference {d}, {b}% as bright as {goal}.": (
+        "{name}: lệch màu {d}, độ sáng bằng {b}% của {goal}.", "{name}: 色の差 {d}、明るさは {goal} の {b}%。",
+        "{name}：色差 {d}，亮度为 {goal} 的 {b}%。"),
+    "Make the others look like": ("Cho các màn khác giống", "他の画面を合わせる先", "让其他显示器接近"),
+    "Colors matched. Presets and sliders keep the match. If it looks wrong, click Undo. "
+    "For a finer match, show the charts again and take a new photo.": (
+        "Đã cân màu. Đổi mẫu hay kéo thanh trượt vẫn giữ kết quả này. Nếu thấy không ổn, bấm Hoàn tác. Muốn khớp hơn, hãy hiện lại bảng màu và chụp ảnh mới.",
+        "色を合わせました。プリセットやスライダーを変えても保たれます。違和感があれば「元に戻す」を押してください。さらに合わせるには、もう一度チャートを表示して撮り直します。",
+        "颜色已匹配。更换预设或拖动滑块时会保留。如果看着不对，请点击“撤销”。想更接近，请再次显示色卡并重新拍照。"),
+    "The photo could not be opened: {reason}.": (
+        "Không mở được ảnh: {reason}.", "写真を開けませんでした: {reason}。", "无法打开照片：{reason}。"),
+    "there is no photo to paste": ("không có ảnh nào để dán", "貼り付ける写真がありません", "没有可粘贴的照片"),
+    "the displays have changed, try again in a few seconds": (
+        "các màn vừa thay đổi, hãy thử lại sau vài giây", "画面の構成が変わりました。数秒後にもう一度お試しください",
+        "显示器有变化，请几秒后重试"),
+    "The displays have changed since this photo. Show the charts again and take a new one.": (
+        "Các màn đã thay đổi từ lúc chụp ảnh này. Hãy hiện lại bảng màu và chụp ảnh mới.",
+        "この写真を撮った後に画面の構成が変わりました。もう一度チャートを表示して撮り直してください。",
+        "拍照后显示器有变化。请再次显示色卡并重新拍照。"),
+    "the photo is larger than 80 MB": ("ảnh lớn hơn 80 MB", "写真が 80 MB を超えています", "照片大于 80 MB"),
+    "this file is not a photo the app can read. Use JPG, PNG or HEIC": (
+        "app không đọc được file này. Hãy dùng ảnh JPG, PNG hoặc HEIC",
+        "この写真は読み込めません。JPG、PNG、HEIC を使ってください", "无法读取此文件。请使用 JPG、PNG 或 HEIC"),
+    "{name}: only {n} of the 4 corner marks are visible. Keep the whole display in the photo and in focus, "
+    "with no corner behind another display.": (
+        "{name}: chỉ thấy {n} trên 4 mã ở góc. Hãy chụp trọn màn, lấy nét rõ và đừng để màn khác che mất góc.",
+        "{name}: 四隅のマークのうち {n} 個しか見えません。画面全体を入れてピントを合わせ、角が他の画面に隠れないようにしてください。",
+        "{name}：4 个角标只看到 {n} 个。请拍下整个显示器并对好焦，不要让其他显示器挡住边角。"),
+    "{name}: too small in the photo. Move closer or use the full photo size.": (
+        "{name}: quá nhỏ trong ảnh. Hãy lại gần hơn hoặc chụp ở độ phân giải đầy đủ.",
+        "{name}: 写真の中で小さすぎます。近づくか、最大サイズで撮ってください。", "{name}：在照片中太小。请靠近一些，或使用最大照片尺寸。"),
+    "{name}: this is a screenshot. Take a photo with a phone or camera.": (
+        "{name}: đây là ảnh chụp màn hình. Hãy chụp bằng điện thoại hoặc máy ảnh.",
+        "{name}: これはスクリーンショットです。スマホかカメラで撮ってください。", "{name}：这是截屏。请用手机或相机拍照。"),
+    "{name}: too bright. Lower the exposure until white is no longer blown out.": (
+        "{name}: quá sáng. Giảm sáng tới khi ô trắng không còn bị cháy.",
+        "{name}: 明るすぎます。白が飛ばなくなるまで露出を下げてください。", "{name}：太亮。请降低曝光，直到白色不再过曝。"),
+    "{name}: too dark. Raise the exposure a little.": (
+        "{name}: quá tối. Tăng sáng lên một chút.", "{name}: 暗すぎます。露出を少し上げてください。", "{name}：太暗。请稍微提高曝光。"),
+    "{name}: blurred. Hold the phone still or rest it on something.": (
+        "{name}: bị mờ. Hãy giữ chắc máy hoặc kê máy lên vật gì đó.",
+        "{name}: ぼやけています。スマホをしっかり持つか、何かに固定してください。", "{name}：模糊。请拿稳手机或将其靠在物体上。"),
+    "{name}: light falls on the display. Darken the room, and turn lamps and windows away from it.": (
+        "{name}: có ánh sáng hắt vào màn. Hãy làm tối phòng, tránh đèn và cửa sổ chiếu vào màn.",
+        "{name}: 画面に光が当たっています。部屋を暗くし、照明や窓の光が当たらないようにしてください。",
+        "{name}：有光照到显示器。请让房间变暗，避免灯光和窗户照到它。"),
+    "{name}: one side is much darker than the other. Stand more in front, or tilt the display towards you.": (
+        "{name}: một phía tối hơn hẳn phía kia. Hãy đứng chính diện hơn, hoặc ngả màn về phía bạn.",
+        "{name}: 片側がもう片側よりかなり暗く写っています。もっと正面から撮るか、画面を自分の方へ傾けてください。",
+        "{name}：一侧明显比另一侧暗。请更正对显示器拍摄，或将显示器朝您倾斜。"),
+    "{name}: stripes in the photo. Change the distance or the angle a little.": (
+        "{name}: ảnh có vân sọc. Hãy đổi khoảng cách hoặc góc chụp một chút.",
+        "{name}: 写真に縞模様があります。距離か角度を少し変えてください。", "{name}：照片中有条纹。请稍微改变距离或角度。"),
     # settings of a display
     "Brightness": ("Độ sáng", "明るさ", "亮度"),
     "Contrast": ("Tương phản", "コントラスト", "对比度"),

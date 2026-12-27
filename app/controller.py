@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 import displays as hw
 from apply import Applier, uses_ramp
 from lang import tr
-from profiles import NEUTRAL, Store
+from profiles import NEUTRAL, Store, shown
 
 CONFIRM_SECONDS = 15
 WATCH_MS = 5000
@@ -28,7 +28,7 @@ class Controller(QObject):
         # kept: what is saved. live: what is on screen; differs only while a very dark level is on trial.
         self.kept_on, self.kept = self.store.load_state()
         self.before = None
-        if not self.kept_on and any(e["settings"] != NEUTRAL for e in self.kept.values()):
+        if not self.kept_on and any(e["settings"] != NEUTRAL or "match" in e for e in self.kept.values()):
             self.before = (True, self._snapshot()[1])  # restore.bat was used: Undo can still bring these back
             self._clear()
         self.on, self.live = self.kept_on, copy.deepcopy(self.kept)
@@ -70,16 +70,19 @@ class Controller(QObject):
         raw, top = d.levels[name]
         return round(self.applier.original.get(d.key, {}).get("levels", {}).get(name, raw) * 100 / top)
 
-    def change(self, updates):
-        """updates: {display key: settings}. Applied and saved at once, except levels that could hide the screen."""
+    def change(self, updates, matches={}):
+        """updates: {display key: settings}. matches: {display key: photo match, or None to remove it}. Applied and saved at once, except levels that could hide the screen."""
         now = time.monotonic()
-        if now - self._last_change > 1.5 and not self.seconds_left:  # one drag is one step to undo
+        if (matches or now - self._last_change > 1.5) and not self.seconds_left:  # one drag is one step to undo
             self.before = self._snapshot()
         self._last_change = now
         for key, s in updates.items():
             for state in (self.kept, self.live):  # kept too, so that a trial has something to go back to
                 state.setdefault(key, self._entry(key))
             self.live[key]["settings"] = dict(s)
+            if key in matches:
+                self.live[key].pop("match", None)
+                self.live[key].update({"match": matches[key]} if matches[key] else {})
         self.on = True
         self._watching, self._fights = True, []
         if self._too_dark():
@@ -96,7 +99,7 @@ class Controller(QObject):
                 **({"ramp": True} if d and uses_ramp(d) else {})}
 
     def _snapshot(self):
-        return self.kept_on, {k: dict(v["settings"]) for k, v in self.kept.items()}
+        return self.kept_on, {k: {n: dict(v[n]) for n in ("settings", "match") if n in v} for k, v in self.kept.items()}
 
     def _too_dark(self):
         def low(state, on, key, name):
@@ -127,7 +130,8 @@ class Controller(QObject):
             self.flush()
             (self.on, saved), self.before = self.before, self._snapshot()
             for key, entry in self.live.items():
-                entry["settings"] = dict(saved.get(key, NEUTRAL))
+                entry.pop("match", None)
+                entry.update(copy.deepcopy(saved.get(key, {"settings": dict(NEUTRAL)})))
         self._end_trial()
         self._last_change = 0
         self._commit()
@@ -163,6 +167,7 @@ class Controller(QObject):
     def _clear(self):
         for entry in self.kept.values():
             entry["settings"] = dict(NEUTRAL)
+            entry.pop("match", None)
 
     def set_specs(self, key, specs):
         for state in (self.kept, self.live):
@@ -208,7 +213,7 @@ class Controller(QObject):
         self._busy = True
         for state in (self.kept, self.live):
             hw.adopt(state, self.displays)
-        targets = {k: dict(v["settings"]) for k, v in self.live.items()} if self.on else None
+        targets = {k: shown(v) for k, v in self.live.items()} if self.on else None
         current = self.displays
         self._start(lambda: self._work(None if refresh else current, targets, force))
 
@@ -234,7 +239,7 @@ class Controller(QObject):
         if self._busy or not self.on or not self._watching or self._debounce.isActive():
             return
         self._busy = True
-        jobs = [(d, dict(self.live[d.key]["settings"])) for d in self.displays
+        jobs = [(d, shown(self.live[d.key])) for d in self.displays
                 if uses_ramp(d) and d.key in self.live]
         self._start(lambda: {"lost": any(d.key in self.applier.original and not self.applier.ramp_matches(d, s, unreadable=True)
                                          for d, s in jobs)})
@@ -283,7 +288,7 @@ class Controller(QObject):
         self._end_trial()
         self.on, self.live = self.kept_on, copy.deepcopy(self.kept)
         self.changed.emit()
-        targets = {k: dict(v["settings"]) for k, v in self.kept.items()} if self.kept_on else None
+        targets = {k: shown(v) for k, v in self.kept.items()} if self.kept_on else None
         return self._pool.submit(lambda: self._work(None, targets, False))
 
     def close(self):

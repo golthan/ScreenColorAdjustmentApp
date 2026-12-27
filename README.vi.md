@@ -10,7 +10,8 @@
 - **10 mẫu có sẵn.** Bấm một lần là dùng: làm việc, đọc sách, xem phim, chơi game…
 - **Chỉnh tay từng màn.** Độ sáng, tương phản, gamma, nhiệt độ màu, đỏ, lục, lam, độ rực và sắc màu.
 - **Màu được giữ lại.** Mỗi thay đổi được lưu ngay. Với card đồ họa được hỗ trợ, app không cần chạy nền hay khởi động cùng Windows.
-- **Đồng bộ màu.** Chép thông số của một màn sang tất cả các màn còn lại.
+- **Cân màu bằng ảnh.** Chụp một ảnh có tất cả các màn bằng điện thoại, ScreenTune sẽ chỉnh cho chúng giống nhau.
+- **Chỉnh theo.** Chỉnh một màn, các màn khác đổi theo.
 - **Profile.** Lưu các bộ màu của riêng bạn và chia sẻ bằng một dãy mã ngắn.
 - **An toàn.** Có hoàn tác, nút và phím tắt để về màu gốc, và bước xác nhận 15 giây khi chỉnh quá tối.
 - **4 ngôn ngữ.** Anh, Việt, Nhật và Trung giản thể.
@@ -40,13 +41,27 @@ App mở lần đầu bằng tiếng Anh. Để đổi sang tiếng Việt, vào
 
 1. **Chọn một mẫu** ở tab **Chỉnh màu**. Nếu chỉ muốn đổi một màn, bỏ tích **Dùng mẫu cho mọi màn**.
 2. **Chỉnh thêm.** Chọn màn trong danh sách rồi kéo các thanh trượt. Dải thử màu ở dưới giúp bạn đánh giá: nên thấy đủ 5 ô tối và 5 ô sáng.
-3. **Đồng bộ các màn khác.** Chọn màn bạn ưng ý rồi bấm **Đồng bộ màu**. Tương phản không được chép, vì mỗi màn có thang riêng.
+3. **Đồng bộ các màn khác.** Chọn màn bạn ưng ý rồi bấm **Đồng bộ màu**. Tương phản không được chép, vì mỗi màn có thang riêng. Muốn các màn luôn đi cùng nhau, tích **Các màn khác chỉnh theo màn này**.
 4. **Lưu profile.** Ở tab **Profile**, bấm **Lưu màu hiện tại…**. Muốn dùng lại thì bấm đúp vào profile đó.
 5. **Chia sẻ profile.** Chọn profile, bấm **Sao chép mã** rồi gửi mã đi, ví dụ `ST1-DHQ5-ZZAP-CQ40-BYHK`. Người nhận bấm **Dán mã…**. Mã chỉ chứa màu, không có thông tin về máy của bạn, và không gồm tương phản.
 
 Bạn có thể đóng app bất cứ lúc nào, màu vẫn giữ nguyên.
 
 ![Tab Profile](docs/profiles-vi.png)
+
+### Cân màu các màn bằng ảnh
+
+Hai màn cùng thông số vẫn có thể trông khác nhau. Ảnh chụp cho biết chúng lệch bao nhiêu.
+
+1. Ở tab **Ảnh chụp**, bấm **Hiện bảng màu**. Mỗi màn hiện một bảng màu.
+2. Làm tối phòng. Từ chỗ ngồi hằng ngày, chụp một ảnh thấy đủ mọi góc của mọi màn. Chạm giữ vào một ô trắng rồi giảm sáng đến khi ô trắng hơi xám.
+3. Gửi ảnh gốc vào máy tính qua cáp hoặc dạng tệp, vì app chat thường nén ảnh. Thả ảnh vào tab **Ảnh chụp**. App nhận JPG, PNG, HEIC, và ảnh không rời khỏi máy bạn.
+4. Chọn màn làm chuẩn rồi bấm **Đồng bộ màu**.
+5. Muốn khớp hơn thì làm lại 1–2 lần.
+
+Kết quả vẫn giữ khi bạn đổi mẫu hay kéo thanh trượt. Với mẫu rất ấm như **Buổi tối**, chụp lại khi đang dùng mẫu đó sẽ khớp hơn. **Đặt lại màn này** và **Khôi phục màu gốc** sẽ bỏ kết quả này.
+
+Ảnh chỉ dùng để chỉnh màu trắng và độ rực, không đổi độ sáng. Điện thoại không thay được máy đo màu.
 
 ### Về lại màu gốc
 
@@ -93,14 +108,15 @@ Cần biết:
 - Hiện mới thử trên một máy: Windows 11, RTX 3060 và hai màn hình. Laptop và các card khác chưa được thử.
 - Nếu máy không hỗ trợ độ rực và sắc màu, Windows sẽ quên màu khi bạn đăng xuất. Khi đó ScreenTune thêm một bước nhỏ để đặt lại màu lúc đăng nhập.
 - Hãy tắt HDR, Night Light và f.lux khi dùng ScreenTune, vì chúng cùng thay đổi màu.
-- **Đồng bộ màu** chỉ chép thông số. Hai tấm nền khác nhau vẫn có thể hơi lệch màu.
+- **Đồng bộ màu** ở tab **Chỉnh màu** chỉ chép thông số. Với hai tấm nền khác nhau, hãy cân thêm bằng ảnh.
+- Ảnh chụp mới được thử với một chiếc iPhone.
 - App chỉ chạy trên Windows, chưa có bản cho Mac hay Linux.
 
 ## Dành cho lập trình viên
 
-App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Bạn cần [Python 3.10 trở lên](https://www.python.org/downloads/).
+App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Bạn cần [Python 3.12 trở lên](https://www.python.org/downloads/).
 
-- `run.bat` mở app từ mã nguồn. Lần đầu tải khoảng 80 MB.
+- `run.bat` mở app từ mã nguồn. Lần đầu tải khoảng 150 MB.
 - `build.bat` tạo bộ cài và file zip để phát hành. Cần có [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 - Để phát hành bản mới, đổi `VERSION` trong `tools/build.py`, commit rồi push một tag như `v1.0.1` có lời nhắn (`git tag -a`). GitHub sẽ tự đóng gói cả hai file và đăng Release kèm lời nhắn đó.
 

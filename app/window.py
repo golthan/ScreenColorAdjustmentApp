@@ -1,7 +1,9 @@
 """The main window. Shows the controller's state and passes on what the user does."""
+from concurrent.futures import ThreadPoolExecutor
+
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QGuiApplication, QIcon
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+from PySide6.QtGui import QGuiApplication, QIcon, QImage
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
                                QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -11,8 +13,8 @@ import lang
 import shortcuts
 from controller import CONFIRM_SECONDS
 from lang import APP, AUTHOR, LANGUAGES, tr
-from look import (Banner, Countdown, Picker, PresetCard, Slider, Tabs, TestStrip, lift, scene, slide_to)
-from profiles import LIMITS, NEUTRAL, PRESETS, SPECS, from_code, to_code
+from look import (Banner, Chart, Countdown, DropArea, Picker, PresetCard, Slider, Tabs, TestStrip, lift, scene, slide_to)
+from profiles import LIMITS, NEUTRAL, PRESETS, SPECS, from_code, shown, to_code
 
 # Grouped by what the eye judges: light, white, colour. None leaves a gap.
 ROWS = [("brightness", "Brightness", " %"), ("contrast", "Contrast", " %"), ("gamma", "Gamma", ""), None,
@@ -25,6 +27,14 @@ def describe(s):
     """One line about some settings, naming only what differs from the monitor's own colours."""
     parts = [f"{tr(t).lower()} {s[n]:g}{u.strip()}" for n, t, u in filter(None, ROWS) if s[n] != NEUTRAL[n]]
     return ", ".join(parts) or tr("original colors")
+
+
+def to_array(picture):
+    """A pasted picture as an RGB array."""
+    import numpy as np
+    picture = picture.convertToFormat(QImage.Format_RGB888)
+    w, h = picture.width(), picture.height()
+    return np.frombuffer(picture.constBits(), np.uint8).reshape(h, -1)[:, :3 * w].reshape(h, w, 3).copy()
 
 
 def panel(title):
@@ -94,6 +104,7 @@ class Row:
 
 class Window(QWidget):
     language_chosen = Signal(str)
+    photo_read = Signal(object)
 
     def __init__(self, controller):
         super().__init__()
@@ -106,6 +117,8 @@ class Window(QWidget):
         self.c.displays_changed.connect(self.show_displays)
         self.c.changed.connect(self.show_state)
         self.c.message.connect(self.show_message)
+        self.charts, self.reader = [], ThreadPoolExecutor(1)
+        self.photo_read.connect(self.show_photo)
 
     def build(self):
         """Make everything inside the window. Runs again when the language changes."""
@@ -121,7 +134,7 @@ class Window(QWidget):
         page.addWidget(Banner())
         self.tabs, self.pages = Tabs(), QStackedWidget()
         for title, build in ((tr("Color"), self.colour_page), (tr("Profiles"), self.profile_page),
-                             (tr("Settings"), self.settings_page)):
+                             (tr("Photo"), self.photo_page), (tr("Settings"), self.settings_page)):
             self.tabs.addTab(title)
             self.pages.addWidget(build())
         self.tabs.setCurrentIndex(tab)
@@ -175,12 +188,19 @@ class Window(QWidget):
                                  " gamma, R/G/B, saturation and hue. Contrast stays, because every "
                                  "monitor has its own scale."))
         self.match.clicked.connect(lambda: self.key() and self.c.match_others(self.key()))
-        reset.clicked.connect(lambda: self.key() and self.c.change({self.key(): NEUTRAL}))
+        reset.setToolTip(tr("Also removes what the photo found for this display."))
+        reset.clicked.connect(self.reset_display)
         top = QHBoxLayout()
         top.addWidget(self.picker, 1)
         top.addWidget(self.match)
         top.addWidget(reset)
         box.addLayout(top)
+        self.follow = QCheckBox(tr("Other displays follow this one"))
+        self.follow.setToolTip(tr("Every change goes to all displays, except contrast. What a photo found for each "
+                                  "display stays."))
+        self.follow.setChecked(self.c.store.option("follow") == "on")
+        self.follow.clicked.connect(lambda on: self.guard(lambda: self.set_follow(on)))
+        box.addWidget(self.follow)
         grid = QGridLayout()
         grid.setHorizontalSpacing(14)
         grid.setVerticalSpacing(0)
@@ -240,6 +260,61 @@ class Window(QWidget):
                 self.need_profile.append(b)
         buttons.addStretch(1)
         body.addWidget(card)
+        return page
+
+    def photo_page(self):
+        page = QWidget()
+        body = QHBoxLayout(page)
+        body.setContentsMargins(20, 14, 20, 8)
+        body.setSpacing(14)
+        card, box = panel(tr("Take the photo"))
+        for i, text in enumerate((
+                tr("Turn off HDR and Night Light. The displays should have been on for 30 minutes."),
+                tr("Darken the room and wipe the lens. No flash and no filter."),
+                tr("Click the button below. Every display then shows a color chart."),
+                tr("From your usual seat, take one photo of all displays, with every corner in it."),
+                tr("Tap and hold on a white square, then lower the exposure a little, so that white looks light gray."),
+                tr("Click or press Esc to close the charts. Send the original photo to this computer by cable or "
+                   "as a file. Chat apps shrink pictures.")), 1):
+            box.addWidget(self.note(f"{i}. {text}"))
+        self.show_charts_button = QPushButton(tr("Show the color charts"))
+        self.show_charts_button.setObjectName("primary")
+        self.show_charts_button.clicked.connect(lambda: self.guard(self.show_charts))
+        box.addSpacing(6)
+        box.addWidget(self.show_charts_button)
+        box.addStretch(1)
+        body.addWidget(card, 2)
+        card, box = panel(tr("Check the photo"))
+        self.photo = DropArea(tr("Drop the photo here"))
+        self.photo.dropped.connect(lambda mime: self.guard(lambda: self.take_photo(mime)))
+        box.addWidget(self.photo, 1)
+        self.photo_result = self.note("")
+        self.photo_result.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        box.addWidget(self.photo_result)
+        line = QHBoxLayout()
+        choose, paste = QPushButton(tr("Choose a photo…")), QPushButton(tr("Paste"))
+        self.measured = None  # the last good photo
+        choose.clicked.connect(self.choose_photo)
+        paste.clicked.connect(lambda: self.guard(lambda: self.take_photo(QGuiApplication.clipboard().mimeData())))
+        line.addWidget(choose)
+        line.addWidget(paste)
+        line.addStretch(1)
+        box.addLayout(line)
+        line = QHBoxLayout()
+        self.goal, self.use_photo = Picker(), QPushButton(tr("Match colors"))
+        self.goal.setAccessibleName(tr("Make the others look like"))
+        self.goal.currentIndexChanged.connect(lambda _i: self.show_differences())
+        self.use_photo.setObjectName("primary")
+        self.use_photo.clicked.connect(self.match_by_photo)
+        line.addWidget(QLabel(tr("Make the others look like")))
+        line.addWidget(self.goal, 1)
+        line.addWidget(self.use_photo)
+        self.photo_match = QWidget()
+        self.photo_match.setLayout(line)
+        line.setContentsMargins(0, 0, 0, 0)
+        self.photo_match.setEnabled(False)
+        box.addWidget(self.photo_match)
+        body.addWidget(card, 3)
         return page
 
     def settings_page(self):
@@ -353,7 +428,10 @@ class Window(QWidget):
         self.picker.blockSignals(False)
         for w in (self.presets, self.manual):
             w.setEnabled(bool(self.c.displays))
-        self.match.setEnabled(len(self.c.displays) > 1)
+        several = len(self.c.displays) > 1
+        self.match.setEnabled(several)
+        self.follow.setVisible(several)
+        self.show_charts_button.setEnabled(bool(self.c.displays))
         self.show_state()
 
     def show_settings(self):
@@ -398,11 +476,26 @@ class Window(QWidget):
     # --- colour ---
 
     def slid(self, name):
-        if d := self.display():
-            self.c.change({d.key: {**self.c.settings(d.key), name: self.rows[name].box.value()}})
+        self.adjust({name: self.rows[name].box.value()})
+
+    def adjust(self, changes, matches={}):
+        """Change the chosen display, and with it the others when they follow."""
+        if not self.key():
+            return
+        keys = [d.key for d in self.c.displays] if self.follow.isChecked() else [self.key()]
+        self.c.change({k: {**self.c.settings(k), **{n: v for n, v in changes.items() if n != "contrast" or k == self.key()}}
+                       for k in keys}, matches)
+
+    def reset_display(self):
+        self.adjust(NEUTRAL, {self.key(): None})
+
+    def set_follow(self, on):
+        self.c.store.set_option("follow", "on" if on else "off")
+        if on and self.key():
+            self.c.match_others(self.key())
 
     def use_preset(self, preset):
-        keys = [d.key for d in self.c.displays] if self.all_displays.isChecked() else [self.key()]
+        keys = [d.key for d in self.c.displays] if self.all_displays.isChecked() or self.follow.isChecked() else [self.key()]
         self.c.change({k: preset["settings"] for k in keys if k})
         self.show_state()  # a second click on the preset in use must not clear its outline
 
@@ -503,7 +596,7 @@ class Window(QWidget):
         updates = {k: v["settings"] for k, v in p["displays"].items() if k in here}
         if not updates:
             raise ValueError(tr("this profile has nothing for the connected displays"))
-        self.c.change(updates)
+        self.c.change(updates, {k: v["match"] for k, v in p["displays"].items() if "match" in v})
 
     def save_new(self):
         if name := self.ask_name(tr("Save new profile")):
@@ -550,6 +643,134 @@ class Window(QWidget):
             self.c.store.save(name, {d.key: {**self.c._entry(d.key), "settings": shared[min(i, len(shared) - 1)]}
                                      for i, d in enumerate(self.c.displays)})
             self.fill_profiles(name)
+
+    # --- photo ---
+
+    def charted(self):
+        """The displays in the order in which their charts are numbered: from left to right."""
+        return sorted(self.c.displays, key=lambda d: d.rect[:2])[:8]
+
+    def chart_of(self, d):
+        return {"key": d.key, "size": d.rect[2:], "settings": self.c.settings(d.key),
+                "match": self.c.live.get(d.key, {}).get("match")}
+
+    def show_charts(self):
+        import photo  # here, because OpenCV would slow down every start of the app
+        screens = {s.geometry().topLeft().toTuple(): s for s in QGuiApplication.screens()}
+        displays = self.charted()
+        if not displays or any(d.rect[:2] not in screens for d in displays):
+            raise ValueError(tr("the displays have changed, try again in a few seconds"))
+        self.c.flush()  # the photo must show the colors that are written down here
+        turn = self.c.store.add_chart([self.chart_of(d) for d in displays], photo.ROUNDS)
+        self.charts = [Chart(screens[d.rect[:2]], photo.draw(i, *d.rect[2:], turn)) for i, d in enumerate(displays)]
+        for chart in self.charts:
+            chart.closed.connect(self.close_charts)
+            chart.showFullScreen()
+        self.charts[0].activateWindow()
+
+    def close_charts(self):
+        charts, self.charts = self.charts, []
+        for chart in charts:
+            chart.close()
+
+    def closeEvent(self, event):
+        self.close_charts()  # an open chart would keep the app running without its window
+        super().closeEvent(event)
+
+    def choose_photo(self):
+        path, _ = QFileDialog.getOpenFileName(self, tr("Choose a photo…"), "",
+                                              "JPG, PNG, HEIC (*.jpg *.jpeg *.png *.heic *.heif)")
+        if path:
+            self.check_photo(path)
+
+    def take_photo(self, mime):
+        files = [u.toLocalFile() for u in mime.urls() if u.isLocalFile()]
+        picture = QImage(mime.imageData()) if mime.hasImage() and not files else QImage()
+        if not files and picture.isNull():
+            raise ValueError(tr("there is no photo to paste"))
+        self.check_photo(files[0] if files else picture)
+
+    def check_photo(self, source):
+        here = {d.key: d for d in self.c.displays}
+        now = [self.chart_of(d) for d in self.charted()]
+        displays = []
+        for turn in range(3):
+            chart = self.c.store.chart(turn) or now
+            names = [self.name_of(here[e["key"]]) if e["key"] in here else e["key"] for e in chart]
+            names = [f"{n} ({i})" if names.count(n) > 1 else n for i, n in enumerate(names, 1)]  # from left to right
+            displays.append([(n, *e["size"], here.get(e["key"]), e) for n, e in zip(names, chart)])
+        self.measured = None
+        self.photo_match.setEnabled(False)
+        self.photo_result.setText(tr("Checking the photo…"))
+
+        def work():
+            try:
+                import photo
+                image = photo.load(source) if isinstance(source, str) else to_array(source)
+                self.photo_read.emit((image, photo.read(image, displays)))
+            except ValueError as e:
+                self.photo_read.emit(tr("That did not work: {reason}.").format(reason=e))
+            except OSError as e:
+                self.photo_read.emit(tr("The photo could not be opened: {reason}.").format(reason=e.strerror or e))
+            except Exception as e:  # OpenCV has its own errors; without an answer the page would wait forever
+                self.photo_read.emit(tr("The photo could not be opened: {reason}.").format(reason=type(e).__name__))
+        self.reader.submit(work)
+
+    def show_photo(self, result):
+        if isinstance(result, str):
+            self.photo_result.setText(result)
+            return
+        image, reading = result
+        self.photo.show_photo(image, [o for o in reading.found if o is not None])
+        if reading.problems or len(reading.found) < 2:
+            self.photo_result.setText("\n".join(reading.problems) or tr(
+                "The photo is good, but matching needs at least two displays."))
+            return
+        if any(d is None for _, _, _, d, _ in reading.displays):
+            self.photo_result.setText(tr("The displays have changed since this photo. Show the charts again and take "
+                                         "a new one."))
+            return
+        self.measured, chosen = reading, self.goal.currentText()
+        self.goal.blockSignals(True)
+        self.goal.clear()
+        self.goal.addItems([name for name, *_ in reading.displays])
+        self.goal.setCurrentIndex(max(0, self.goal.findText(chosen)))
+        self.goal.blockSignals(False)
+        self.photo_match.setEnabled(True)
+        self.show_differences()
+
+    def solve_photo(self):
+        import solve
+        _, _, _, displays, entries = zip(*self.measured.displays)
+        return displays, solve.match(self.measured.colours, [shown(e) for e in entries], self.goal.currentIndex(),
+                                     [d.mhc2_ok for d in displays])
+
+    def show_differences(self):
+        if not self.measured:
+            return
+        _, (_, differences, brightness) = self.solve_photo()
+        goal = self.goal.currentIndex()
+        self.photo_result.setText("\n".join([tr("The photo is good.")] + [
+            tr("{name}: color difference {d}, {b}% as bright as {goal}.").format(
+                name=self.measured.displays[i][0], d=round(d), b=round(100 * b), goal=self.goal.currentText())
+            for i, (d, b) in enumerate(zip(differences, brightness)) if i != goal]))
+
+    def match_by_photo(self):
+        displays, (settings, _, _) = self.solve_photo()
+        import solve
+        goal, entries = self.goal.currentIndex(), [e for *_, e in self.measured.displays]
+        # The photo only sets the match of each display. The colors chosen since then stay, those of the goal for all.
+        chosen, base = self.c.settings(displays[goal].key), entries[goal]["settings"]
+        if not displays[goal].mhc2_ok:  # it shows 100%, whatever is stored
+            chosen, base = {**chosen, "saturation": 100}, {**base, "saturation": 100}
+        self.c.change({d.key: {**chosen, **{k: self.c.settings(d.key)[k] for k in ("brightness", "contrast")}}
+                       for d in displays},
+                      {d.key: e["match"] if i == goal else solve.as_match(s, base, e["match"], d.mhc2_ok)
+                       for i, (d, s, e) in enumerate(zip(displays, settings, entries))})
+        self.photo_match.setEnabled(False)  # the photo no longer shows how the displays look
+        self.measured = None
+        self.photo_result.setText(tr("Colors matched. Presets and sliders keep the match. If it looks wrong, click Undo. "
+                                     "For a finer match, show the charts again and take a new photo."))
 
     # --- settings ---
 

@@ -13,6 +13,7 @@ from lang import tr
 
 PREFIX = "SceenColor_"  # every ICC file this app installs starts with this
 SETTLE = 0.7            # seconds; measured: Windows resets ramps about 0.2 s after a profile change
+RAMP_LOWEST = .5  # Windows refuses a ramp that cuts a channel by more; a warm preset plus a photo match can ask for it
 RAMP_TOLERANCE = 512    # drivers may round; a refused ramp is off by far more
 IDENTITY = [i * 257 for i in range(256)] * 3
 
@@ -60,8 +61,8 @@ def temperature_gains(kelvin):
     return [(v / max(rel)) ** (1 / 2.2) for v in rel]
 
 
-def make_ramp(s, base):
-    """Apply gamma, temperature and R/G/B on top of the display's original ramp."""
+def make_ramp(s, base, lowest=0):
+    """Apply gamma, temperature and R/G/B on top of the display's original ramp. lowest: how far a channel may drop."""
     if all(s[k] == v for k, v in (("temperature", 6500), ("gamma", 2.2), ("red", 100), ("green", 100), ("blue", 100))):
         return list(base)
     out = []
@@ -71,7 +72,7 @@ def make_ramp(s, base):
             x = 255 * (i / 255) ** (s["gamma"] / 2.2)
             lo = min(int(x), 254)
             v = curve[lo] + (curve[lo + 1] - curve[lo]) * (x - lo)
-            out.append(min(65535, round(v * t * gain / 100)))
+            out.append(min(65535, round(v * max(t * gain / 100, lowest))))
     return out
 
 
@@ -208,7 +209,7 @@ class Applier:
     def _apply_rest(self, d, s, force):
         problems = []
         if uses_ramp(d):
-            want = make_ramp(s, self.original[d.key]["ramp"])
+            want = make_ramp(s, self.original[d.key]["ramp"], RAMP_LOWEST)
             if not hw.write_ramp(d, want) or not self.ramp_matches(d, s):
                 problems.append(tr("Windows refused this color, choose a milder one"))
         if force or d.key not in self.written:
@@ -230,7 +231,7 @@ class Applier:
         return problems
 
     def ramp_matches(self, d, s, unreadable=False):
-        got, want = hw.read_ramp(d), make_ramp(s, self.original[d.key]["ramp"])
+        got, want = hw.read_ramp(d), make_ramp(s, self.original[d.key]["ramp"], RAMP_LOWEST)
         if got is None:
             return unreadable
         return max(abs(a - b) for a, b in zip(got, want)) <= RAMP_TOLERANCE

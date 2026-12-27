@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import json
 import math
 import random
@@ -11,11 +12,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "app"))
+import cv2
+import numpy as np
+
+sys.path[:0] = [str(Path(__file__).parents[1] / "app"), str(Path(__file__).parent)]
 import apply as A
 import displays as hw
 import lang
+import photo
+import phone
 import shortcuts
+import solve
 import profiles as P
 
 
@@ -36,7 +43,8 @@ class FakeHardware:
                 d["ramp"] = list(A.IDENTITY)
 
     def display(self, key, mhc2=True):
-        return types.SimpleNamespace(key=key, label=key, model=key, port="p", hdr=False, ramp_ok=True, mhc2_ok=mhc2,
+        return types.SimpleNamespace(key=key, label=key, model=key, port="p", connector="HDMI", mode="", rect=(0, 0, 640, 360),
+                                     hdr=False, ramp_ok=True, mhc2_ok=mhc2,
                                      levels={n: [v, 100] for n, v in self.real[key]["levels"].items()})
 
     def patch(self):
@@ -223,8 +231,8 @@ class ControllerTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PySide6.QtCore import QCoreApplication
-        cls.qt = QCoreApplication.instance() or QCoreApplication([])
+        from PySide6.QtWidgets import QApplication
+        cls.qt = QApplication.instance() or QApplication(["test", "-platform", "offscreen"])
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -249,6 +257,114 @@ class ControllerTest(unittest.TestCase):
                 return
             threading.Event().wait(.01)
         self.fail("the controller did not settle")
+
+    def photo_window(self, *keys):
+        """A window whose displays stand side by side, and the photo it gets."""
+        import window
+        w = window.Window(self.c)
+        self.addCleanup(w.reader.shutdown)
+        self.c.displays = [self.hw.display(k) for k in keys]
+        for d in self.c.displays:
+            d.rect = ("ab".index(d.key) * 640, 0, 640, 360)
+        return w
+
+    def read_photo(self, w, shot):
+        done = []
+        w.photo_read.connect(done.append)
+        with mock.patch.object(photo, "load", lambda _path: shot):
+            w.check_photo("x.jpg")
+            for _ in range(2000):
+                self.qt.processEvents()
+                if done:
+                    return w.photo_result.text()
+                threading.Event().wait(.01)
+        self.fail("no answer about the photo")
+
+    def test_photo_match_changes_colours_only(self):
+        w, shown = self.photo_window("a", "b"), {**P.NEUTRAL, "brightness": 90}
+        self.c.store.add_chart([{"key": k, "size": (640, 360), "settings": shown} for k in "ab"], 3)
+        self.c.change({"b": {**P.NEUTRAL, "brightness": 70}})  # after the chart
+        self.settle(self.c)
+        self.c.displays[1].label = "a"  # two displays of the same model
+        shot = phone.shoot([(640, 360)] * 2)
+        self.read_photo(w, shot)
+        self.assertEqual([w.goal.itemText(i) for i in range(2)], ["a (1)", "a (2)"])
+        w.match_by_photo()
+        self.assertEqual(self.c.settings("b"), {**P.NEUTRAL, "brightness": 70})
+        match = self.c.live["b"]["match"]
+        self.assertEqual(match["red"], 100)
+        self.assertLess(match["blue"], 95)
+        self.assertNotIn("match", self.c.live["a"])
+        self.settle(self.c)
+        matched = self.hw.real["b"]["default"]
+
+        w.use_preset(P.PRESETS[7])  # a preset keeps the match, and both displays show the preset as chosen
+        self.settle(self.c)
+        self.assertEqual((self.c.settings("b"), self.c.live["b"]["match"]), (P.PRESETS[7]["settings"], match))
+        self.assertNotEqual(self.hw.real["a"]["default"].rsplit("_", 1)[0], self.hw.real["b"]["default"].rsplit("_", 1)[0])
+        self.c.store.save("matched", w.current_displays())
+
+        w.picker.setCurrentIndex(w.picker.findData("b"))
+        w.reset_display()
+        self.settle(self.c)
+        self.assertNotIn("match", self.c.live["b"])
+        self.assertIsNone(self.hw.real["b"]["default"])
+        self.c.undo()
+        self.assertEqual(self.c.live["b"]["match"], match)
+        self.c.restore()
+        self.assertNotIn("match", self.c.live["b"])
+        w.fill_profiles("matched")
+        w.use_profile()
+        self.settle(self.c)
+        self.c.close()
+        c = self.start()  # and after a restart
+        self.assertEqual((c.settings("b"), c.live["b"]["match"]), (P.PRESETS[7]["settings"], match))
+        self.assertNotEqual(matched, self.hw.real["b"]["default"])
+        self.assertIn(hashlib.sha256(A.mhc2_profile(P.shown(c.live["b"]))).hexdigest()[:12], self.hw.real["b"]["default"])
+        c.close()
+
+    def test_a_goal_without_saturation_control(self):
+        w, gaming = self.photo_window("a", "b"), {**P.NEUTRAL, "saturation": 120}
+        self.c.displays[0].mhc2_ok = False
+        self.c.change({"a": gaming, "b": gaming})
+        self.read_photo(w, phone.shoot([(640, 360)] * 2, tints=((1, 1, 1),) * 2))
+        _, (seen, _, _) = w.solve_photo()
+        w.match_by_photo()
+        self.assertAlmostEqual(P.shown(self.c.live["b"])["saturation"], seen[1]["saturation"], delta=.1)
+        self.assertEqual(self.c.settings("b")["saturation"], 100)
+        self.settle(self.c)
+        self.c.close()
+
+    def test_the_sign_in_step_applies_the_match(self):
+        import main
+        match = {"red": 100.0, "green": 90.0, "blue": 80.0, "saturation": 150.0}
+        self.c.change({"b": P.PRESETS[7]["settings"]}, {"b": match})
+        self.c.close()
+        want = self.hw.real["b"]["default"].rsplit("_", 1)[0]
+        self.hw.real["b"]["default"] = None
+        with mock.patch.object(main, "FOLDER", self.tmp.name):
+            self.assertEqual(main.run_once(False), 0)
+        self.assertEqual(self.hw.real["b"]["default"].rsplit("_", 1)[0], want)
+
+    def test_other_displays_follow(self):
+        w = self.photo_window("a", "b")
+        w.show_displays()
+        self.c.change({"a": {**P.NEUTRAL, "gamma": 2.0}, "b": {**P.NEUTRAL, "contrast": 40}})
+        w.adjust({"hue": 5})
+        self.assertEqual(self.c.settings("b")["hue"], 0)
+        w.follow.click()
+        self.assertEqual((self.c.settings("b")["gamma"], self.c.settings("b")["hue"]), (2.0, 5))
+        w.adjust({"hue": 9, "contrast": 60})
+        self.assertEqual([(self.c.settings(k)["hue"], self.c.settings(k)["contrast"]) for k in "ab"], [(9, 60), (9, 40)])
+        self.assertEqual(self.c.store.option("follow"), "on")
+        self.c.close()
+
+    def test_photo_of_displays_that_are_gone_or_unreadable(self):
+        w = self.photo_window("b")
+        self.c.store.add_chart([{"key": k, "size": (640, 360), "settings": dict(P.NEUTRAL)} for k in "ab"], 3)
+        self.assertIn("have changed", self.read_photo(w, phone.shoot([(640, 360)] * 2)))
+        self.assertIsNone(w.measured)
+        self.assertIn("could not be opened", self.read_photo(w, "not a picture"))
 
     def level(self, key, name="brightness"):
         return self.hw.real[key]["levels"][name]
@@ -453,6 +569,11 @@ class LanguageTest(unittest.TestCase):
             self.assertEqual((s.option("language"), s.option("profile_view")), ("ja", "list"))
             s.set_option("language", ["xx"])
             self.assertEqual(s.option("language"), "en")
+            chart = {"key": "a", "size": (1920, 1080), "settings": dict(P.NEUTRAL), "match": None}
+            self.assertEqual([s.add_chart([chart], 3) for _ in range(4)], [0, 1, 2, 0])
+            self.assertEqual((s.chart(1), s.chart(5)), ([chart], None))
+            s.charts_file.write_text('{"last": "x", "1": [{"key": "a", "size": [1]}]}', "utf-8")
+            self.assertEqual((s.chart(1), s.add_chart([chart], 3)), (None, 0))
             s.options_file.write_text("[]", "utf-8")
             self.assertEqual(s.option("language"), "en")
 
@@ -475,6 +596,123 @@ class ShortcutTest(unittest.TestCase):
             with mock.patch.object(shortcuts, "_file", lambda place: Path(t) / "no folder" / "x.lnk"):
                 with self.assertRaises(OSError):
                     shortcuts.switch("Desktop", True)
+
+
+class PhotoTest(unittest.TestCase):
+    DISPLAYS = [("A", 1920, 1080), ("B", 1920, 1080)]
+
+    def problems(self, **how):
+        return photo.read(phone.shoot(**how), [self.DISPLAYS] * 3).problems
+
+    def test_reads_how_the_displays_differ(self):
+        r = photo.read(phone.shoot(tints=((1, 1, 1), (.8, .95, 1))), [self.DISPLAYS] * 3)
+        self.assertEqual(r.problems, [])
+        light = [i for i, c in enumerate(photo.CHART) if min(c) > 100]
+        ratio = np.median(r.colours[1][light] / r.colours[0][light], 0)
+        np.testing.assert_allclose(ratio, (.8, .95, 1), atol=.02)
+
+    def test_levels_match_the_chart(self):
+        got = photo.read(phone.shoot(exposure=.75), [self.DISPLAYS] * 3).colours[0]
+        np.testing.assert_allclose(got, .74 * photo.linear(photo.CHART), atol=.05)
+
+    def test_tall_and_large_displays(self):
+        sizes = [(1080, 1920), (2560, 1440)]
+        shot = phone.shoot(sizes, [[(300, 300), (1300, 330), (1290, 2100), (310, 2080)],
+                                   [(1700, 900), (3800, 820), (3790, 2080), (1710, 2000)]])
+        self.assertEqual(photo.read(shot, [[("A", *sizes[0]), ("B", *sizes[1])]] * 3).problems, [])
+
+    def test_a_display_seen_from_above_is_fine(self):
+        self.assertEqual(self.problems(fade=.4), [])
+        with mock.patch.object(photo, "ASIDE", .8):
+            self.assertIn("B: one side", self.problems(fade=.4)[0])
+
+    def test_bad_photos_name_the_right_reason(self):
+        far = [[(100, 100), (680, 100), (680, 426), (100, 426)], [(800, 100), (1380, 100), (1380, 426), (800, 426)]]
+        cut = [[(-90, 900), (1880, 960), (1870, 1830), (-80, 1880)], phone.PLACES[1]]
+        for word, how in (("too bright", {"exposure": 1.3}), ("too dark", {"exposure": .08}), ("blurred", {"blur": 4}),
+                          ("light falls", {"haze": .1}), ("light falls", {"glare": 1, "exposure": .4}),
+                          ("stripes", {"stripes": .15})):
+            with self.subTest(word):
+                found = self.problems(**how)
+                self.assertEqual([p[:len(f"A: {word}")] for p in found], [f"A: {word}", f"B: {word}"])
+        self.assertIn("too small", self.problems(places=far)[0])
+        self.assertEqual([p[:9] for p in self.problems(places=cut)], ["A: only 2"])
+        screenshot = np.hstack([photo.draw(n, 1920, 1080) for n in (0, 1)])
+        self.assertEqual(["screenshot" in p for p in photo.read(screenshot, [self.DISPLAYS] * 3).problems], [True, True])
+
+    def test_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            f = Path(folder) / "ảnh 写真.png"
+            picture = photo.draw(0, 320, 180)
+            f.write_bytes(cv2.imencode(".png", picture[..., ::-1])[1].tobytes())
+            np.testing.assert_array_equal(photo.load(str(f)), picture)
+            for broken in (b"", b"not a photo", f.read_bytes()[:200]):
+                f.write_bytes(broken)
+                with self.assertRaises(ValueError):
+                    photo.load(str(f))
+
+    def test_an_old_photo_is_matched_with_its_own_chart(self):
+        old = [("old A", 1920, 1080), ("old B", 1920, 1080)]
+        r = photo.read(phone.shoot(turn=2), [self.DISPLAYS, self.DISPLAYS, old])
+        self.assertEqual((r.problems, r.displays), ([], old))
+
+    def test_match_layer(self):
+        match = {"red": 100.0, "green": 90.0, "blue": 87.0, "saturation": 150.0}
+        s = P.shown({"settings": {**P.NEUTRAL, "temperature": 3400, "blue": 60, "saturation": 160}, "match": match})
+        self.assertEqual([s[k] for k in ("green", "blue", "saturation")], [90, 52.2, 200])
+        warm = P.shown({"settings": {**P.NEUTRAL, "temperature": 3400}, "match": match})
+        self.assertGreaterEqual(min(A.make_ramp(warm, A.IDENTITY, A.RAMP_LOWEST)[c * 256 + 255] for c in range(3)), 32767)
+        for bad in ({}, {**match, "red": 5}, {**match, "blue": float("nan")}, {**match, "green": "x"}, {**match, "red": 10 ** 400}, 7):
+            self.assertIsNone(P.check_match(bad))
+
+    def test_a_goal_that_cannot_show_grayscale_does_not_ask_for_it(self):
+        r = photo.read(phone.shoot(), [self.DISPLAYS] * 3)
+        grey = {**P.NEUTRAL, "saturation": 0}
+        self.assertEqual(solve.match(r.colours, [grey, grey], 0, [False, True])[0][1]["saturation"], 100)
+        self.assertEqual(solve.match(r.colours, [grey, grey], 0, [True, True])[0][1]["saturation"], 0)
+
+    SMALL = [(640, 360)] * 2
+
+    def look(self, settings, turn=0):
+        """Read a photo of two displays that differ in tint, saturation and brightness."""
+        def panel(s, tint, saturation):
+            def show(picture):
+                levels = np.arange(256)
+                ramp = np.array(A.make_ramp(s, A.IDENTITY)).reshape(3, 256) / 65535
+                v = np.clip(photo.linear(picture) @ np.array(A.color_matrix(s["saturation"], 0)).T, 0, 1) ** (1 / 2.2)
+                v = np.stack([np.interp(v[..., c] * 255, levels, ramp[c]) for c in range(3)], -1) ** 2.2
+                return np.clip(v @ np.array(A.color_matrix(saturation, 0)).T, 0, None) * tint
+            return show
+
+        shot = phone.shoot(self.SMALL, tints=((1, 1, 1),) * 2, tone=1.15, exposure=.8, fade=.6, turn=turn, show=[
+            panel(settings[0], (1, 1, 1), 100), panel(settings[1], (.5, .6, .72), 82)])
+        r = photo.read(shot, [[("A", *self.SMALL[0]), ("B", *self.SMALL[1])]] * 3)
+        self.assertEqual(r.problems, [])
+        return solve.match(r.colours, settings, 0, [True, True])
+
+    def test_the_match_holds_for_other_presets(self):
+        chosen, match = dict(P.NEUTRAL), None
+        for turn in range(2):
+            seen = [P.shown({"settings": chosen, "match": m}) for m in (None, match)]
+            match = solve.as_match(self.look(seen, turn)[0][1], chosen, match, True)
+        self.assertEqual(P.check_match(match), match)
+        for i, left in ((7, .5), (3, .6)):  # gaming; evening, where a panel with paler primaries needs its own photo
+            s = P.PRESETS[i]["settings"]
+            without, with_match = (self.look([s, P.shown({"settings": s, "match": m})])[1][1] for m in (None, match))
+            self.assertLess(with_match, without * left, P.PRESETS[i]["name"])
+
+    def test_matching_converges(self):
+        for goal in ({"gamma": 1.9, "saturation": 120}, {"temperature": 5000}, {}):
+            with self.subTest(goal):
+                settings, seen = [{**P.NEUTRAL, **goal}, dict(P.NEUTRAL)], []
+                for turn in range(3):
+                    new, differences, _ = self.look(settings, turn)
+                    seen.append(differences[1])
+                    self.assertEqual(new[0], settings[0])  # the reference stays as it is
+                    self.assertEqual(P.check_settings(new[1]), new[1])
+                    settings = new
+                self.assertLess(seen[2], seen[0] / 2, seen)
+                self.assertLess(seen[2], 5, seen)
 
 
 class ProfileTest(unittest.TestCase):

@@ -10,7 +10,8 @@
 - **10 presets.** One click for work, reading, movies, games and more.
 - **Adjust each display.** Brightness, contrast, gamma, color temperature, red, green, blue, saturation and hue.
 - **Colors stay.** Every change is saved at once. On supported graphics cards the app does not need to run in the background or start with Windows.
-- **Match colors.** Copy one display's settings to all the others.
+- **Match by photo.** Take one phone photo of all your displays, and ScreenTune makes them look alike.
+- **Displays that follow.** Adjust one display and the others change with it.
 - **Profiles.** Save your own settings, and share them as a short code.
 - **Safe.** Undo, a button and a hotkey that restore the original colors, and a 15-second check for very dark settings.
 - **4 languages.** English, Vietnamese, Japanese and Simplified Chinese.
@@ -38,7 +39,7 @@ Get-FileHash ScreenTune-1.0.0-setup.exe
 
 1. **Pick a preset** on the **Color** tab. To change only one display, untick **Use presets on all displays**.
 2. **Fine-tune.** Choose a display from the list and drag the sliders. The test strip at the bottom helps you judge: you should see all 5 dark patches and all 5 light patches.
-3. **Match the other displays.** Choose the display you like and click **Match colors**. Contrast is not copied, because every monitor has its own scale.
+3. **Match the other displays.** Choose the display you like and click **Match colors**. Contrast is not copied, because every monitor has its own scale. Tick **Other displays follow this one** to keep them together from then on.
 4. **Save a profile.** On the **Profiles** tab, click **Save current colors…**. Double-click a profile to use it again.
 5. **Share a profile.** Choose it and click **Copy code**, then send the code, for example `ST1-DHQ5-ZZAP-CQ40-BYHK`. The other person clicks **Paste code…**. The code holds only colors, nothing about your PC, and leaves out contrast.
 6. **Change the language** on the **Settings** tab.
@@ -46,6 +47,20 @@ Get-FileHash ScreenTune-1.0.0-setup.exe
 Close the app whenever you like. The colors stay.
 
 ![The Profiles tab](docs/profiles-en.png)
+
+### Match displays with a photo
+
+Two monitors with the same settings can still look different. A photo shows by how much.
+
+1. On the **Photo** tab, click **Show the color charts**. Every display shows a chart.
+2. Darken the room. From your usual seat, take one photo with every corner of every display in it. Hold your finger on a white square and lower the exposure until white looks light gray.
+3. Send the original photo to this PC by cable or as a file, because chat apps shrink pictures. Drop it on the **Photo** tab. JPG, PNG and HEIC work, and the photo never leaves your PC.
+4. Choose the display the others should look like and click **Match colors**.
+5. For a finer match, repeat once or twice.
+
+The match stays when you change presets or move sliders. For very warm presets such as **Evening**, a new photo with that preset on gives a better match. **Reset this display** and **Restore original colors** remove it.
+
+A photo corrects white and saturation. It does not change brightness, and a phone cannot replace a color measuring device.
 
 ### Go back to the original colors
 
@@ -92,14 +107,15 @@ Good to know:
 - Tested on one PC so far: Windows 11, an RTX 3060 and two monitors. Laptops and other graphics cards are not tested yet.
 - Without saturation and hue support, Windows forgets the colors when you sign out. ScreenTune then adds a small step that sets them again when you sign in.
 - Turn off HDR, Night Light and f.lux while you use ScreenTune, because they change the same colors.
-- **Match colors** copies settings. Two different panels can still look slightly different.
+- **Match colors** on the **Color** tab copies settings. For two different panels, match them with a photo too.
+- Photos have been tried with one iPhone so far.
 - Windows only. There is no Mac or Linux version.
 
 ## For developers
 
-Python and PySide6, with direct Windows calls through `ctypes`. You need [Python 3.10 or newer](https://www.python.org/downloads/).
+Python and PySide6, with direct Windows calls through `ctypes`. You need [Python 3.12 or newer](https://www.python.org/downloads/).
 
-- `run.bat` starts the app from the source. The first start downloads about 80 MB.
+- `run.bat` starts the app from the source. The first start downloads about 150 MB.
 - `build.bat` makes the setup program and the zip file for a release. It needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 - To publish a version, change `VERSION` in `tools/build.py`, commit, and push a tag such as `v1.0.1` with a message (`git tag -a`). GitHub then builds both files and publishes the release with that message.
 

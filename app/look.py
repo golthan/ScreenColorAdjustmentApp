@@ -3,10 +3,11 @@ import ctypes
 import math
 from pathlib import Path
 
-from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QVariantAnimation
-from PySide6.QtGui import (QColor, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap,
+from PySide6.QtCore import (QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRect, QRectF, QSize, Qt, QTimer,
+                            QVariantAnimation, Signal)
+from PySide6.QtGui import (QColor, QFont, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap,
                            QRadialGradient)
-from PySide6.QtWidgets import (QAbstractButton, QComboBox, QGraphicsDropShadowEffect, QListView, QSizePolicy, QSlider, QStyle,
+from PySide6.QtWidgets import (QAbstractButton, QComboBox, QGraphicsDropShadowEffect, QLabel, QListView, QSizePolicy, QSlider, QStyle,
                                QStyleOptionSlider, QTabBar, QWidget)
 
 from apply import IDENTITY, color_matrix, make_ramp, mul, temperature_gains
@@ -33,6 +34,7 @@ QPushButton:disabled {{ background: #f0f2f9; color: {FADED}; }}
 QPushButton#primary {{ background: {ACCENT}; color: #ffffff; font-weight: 600; }}
 QPushButton#primary:hover {{ background: {ACCENT_DARK}; }}
 QPushButton#primary:focus {{ border-color: {TEXT}; }}
+QLabel#drop {{ background: {ROOM}; color: {QUIET}; border: 2px dashed #b9c1e6; border-radius: 12px; padding: 12px; }}
 QPushButton:checked {{ background: #dcd8ff; color: {ACCENT_DARK}; font-weight: 600; }}
 QListWidget {{ background: transparent; border: none; outline: none; }}
 QListWidget::item {{ padding: 10px; margin: 3px; border-radius: 10px; background: {CONTROL}; color: {TEXT}; }}
@@ -355,6 +357,79 @@ class Banner(QWidget):
         font.setWeight(QFont.Bold)
         p.setFont(font)
         p.drawText(QRectF(w - 284, 32, 260, 36), Qt.AlignRight | Qt.AlignVCenter, AUTHOR)
+
+
+class Chart(QWidget):
+    """A color chart that fills one display, pixel for pixel. A click or Esc closes it."""
+    closed = Signal()
+
+    def __init__(self, screen, rgb):
+        super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        h, w, _ = rgb.shape
+        self.picture = QPixmap.fromImage(QImage(rgb.data, w, h, 3 * w, QImage.Format_RGB888))
+        self.setWindowTitle(APP)
+        self.setCursor(Qt.BlankCursor)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setScreen(screen)
+        self.setGeometry(screen.geometry())
+
+    def paintEvent(self, _event):
+        QPainter(self).drawPixmap(self.rect(), self.picture)
+
+    def mousePressEvent(self, _event):
+        self.close()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self.close()
+
+    def closeEvent(self, event):
+        self.closed.emit()
+        super().closeEvent(event)
+
+
+class DropArea(QLabel):
+    """Takes a dropped photo, then shows it with the displays outlined."""
+    dropped = Signal(object)
+
+    def __init__(self, text):
+        super().__init__(text)
+        self.setObjectName("drop")
+        self.setAlignment(Qt.AlignCenter)
+        self.setWordWrap(True)
+        self.setAcceptDrops(True)
+        self.setMinimumSize(200, 200)
+        self.photo = None
+
+    def show_photo(self, rgb, outlines):
+        h, w, _ = rgb.shape
+        full = QImage(rgb.data, w, h, 3 * w, QImage.Format_RGB888)
+        self.photo = QPixmap.fromImage(full.scaled(1400, 1400, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        p, scale = QPainter(self.photo), self.photo.width() / w
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor("#38d39f"), 8))
+        for outline in outlines:
+            p.drawPolygon([QPointF(x * scale, y * scale) for x, y in outline.tolist()])
+        p.end()
+        self.update()
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls() or event.mimeData().hasImage():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        event.acceptProposedAction()
+        self.dropped.emit(event.mimeData())
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.photo:
+            room = self.rect().adjusted(6, 6, -6, -6)
+            size = self.photo.size().scaled(room.size(), Qt.KeepAspectRatio)
+            p = QPainter(self)
+            p.setRenderHint(QPainter.SmoothPixmapTransform)
+            p.fillRect(room, QColor(PANEL))
+            p.drawPixmap(QRect(room.center() - QPoint(size.width() // 2, size.height() // 2), size), self.photo)
 
 
 class Tabs(QTabBar):

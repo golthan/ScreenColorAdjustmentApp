@@ -19,7 +19,7 @@ import shortcuts
 from apply import Applier
 from controller import Controller
 from lang import APP, tr
-from profiles import Store
+from profiles import Store, shown
 from window import Window
 
 NAME = "SceenColorAdjustmentApp"  # folder and registry name; stays, or saved settings would be lost
@@ -85,7 +85,7 @@ def run_once(restoring):
         set_login_apply(False)
         problems = Applier(FOLDER).restore(hw.enumerate_displays())
     else:
-        targets = {k: v["settings"] for k, v in kept.items()}
+        targets = {k: shown(v) for k, v in kept.items()}
         found = hw.enumerate_displays()
         hw.adopt(targets, found)
         problems = Applier(FOLDER).apply(found, targets, True) if on else []

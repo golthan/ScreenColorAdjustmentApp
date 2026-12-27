@@ -16,7 +16,8 @@ NEUTRAL = {k: v[2] for k, v in LIMITS.items()}
 SPECS = {"name": "Display name", "panel": "Panel (IPS, VA, OLED…)", "size": "Size (inches)",
          "nits": "Peak brightness (nits)", "gamut": "Color gamut (such as 99% sRGB)",
          "gamma": "Gamma", "white": "Color temperature (K)"}
-OPTIONS = {"language": list(LANGUAGES), "profile_view": ["icons", "list"]}
+OPTIONS = {"language": list(LANGUAGES), "profile_view": ["icons", "list"], "follow": ["off", "on"]}
+MATCH = {"red": (50, 100), "green": (50, 100), "blue": (50, 100), "saturation": (10, 400)}  # percent of the setting
 MAX_FILE = 1_000_000
 
 
@@ -55,6 +56,25 @@ def check_settings(raw):
     return out
 
 
+def check_match(raw):
+    """What a photo found for one display, or None. It is only a finer touch, so a damaged one is left out."""
+    try:
+        out = {k: float(raw[k]) for k in MATCH}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return out if all(lo <= out[k] <= hi for k, (lo, hi) in MATCH.items()) else None
+
+
+def shown(entry):
+    """The colors for the display itself: what the user chose, with the photo match of this display on top."""
+    s, match = dict(entry["settings"]), entry.get("match")
+    if match:
+        for k in MATCH:
+            lo, hi, _ = LIMITS[k]
+            s[k] = min(hi, max(lo, s[k] * match[k] / 100))
+    return s
+
+
 def check_displays(raw):
     if not isinstance(raw, dict) or len(raw) > 64:
         raise ValueError(tr("the list of displays is missing"))
@@ -65,7 +85,9 @@ def check_displays(raw):
         specs = d.get("specs", {})
         if not isinstance(specs, dict):
             raise ValueError(tr("the display information is not valid"))
+        match = check_match(d.get("match"))
         out[str(key)[:200]] = {
+            **({"match": match} if match else {}),
             **({"ramp": True} if d.get("ramp") is True else {}),
             "label": str(d.get("label", key))[:100], "settings": check_settings(d.get("settings")),
             "specs": {k: str(specs[k])[:100] for k in SPECS if specs.get(k)}}
@@ -161,6 +183,7 @@ class Store:
     def __init__(self, folder):
         self.folder, self.state_file = Path(folder) / "profiles", Path(folder) / "state.json"
         self.options_file = Path(folder) / "options.json"
+        self.charts_file = Path(folder) / "charts.json"
 
     def _file(self, name):
         # Hashed, so any name works as a file name.
@@ -206,6 +229,30 @@ class Store:
 
     def save_state(self, enabled, displays):
         save_json(self.state_file, {"enabled": enabled, "displays": displays})
+
+    def _charts(self):
+        try:
+            found = json.loads(self.charts_file.read_text("utf-8"))
+            return found if isinstance(found, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def chart(self, turn):
+        """The displays of an earlier chart: {"key", "size", "settings", "match"} each. None when unknown."""
+        try:
+            return [{"key": str(d["key"]), "size": (int(d["size"][0]), int(d["size"][1])),
+                     "settings": check_settings(d["settings"]), "match": check_match(d.get("match"))}
+                    for d in self._charts()[str(turn)]]
+        except (KeyError, ValueError, TypeError, IndexError):
+            return None
+
+    def add_chart(self, displays, turns):
+        """Remember what the displays show while a chart is up. Returns its number, which starts again after `turns`."""
+        charts = self._charts()
+        last = charts.get("last")
+        turn = (last + 1) % turns if isinstance(last, int) else 0
+        save_json(self.charts_file, {**charts, "last": turn, str(turn): displays})
+        return turn
 
     def _options(self):
         try:
