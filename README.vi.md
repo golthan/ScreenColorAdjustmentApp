@@ -22,17 +22,17 @@ ScreenTune không thu thập dữ liệu và không cần tài khoản. Bản t�
 
 Bạn cần Windows 10 64-bit (bản 2004 trở lên) hoặc Windows 11.
 
-1. Tải `ScreenTune-1.0.0-setup.exe` ở [trang Releases](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+1. Tải `ScreenTune-1.1.0-setup.exe` ở [trang Releases](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
 2. Mở file, chọn có tạo lối tắt ở menu Start và màn hình nền hay không, rồi bấm **Install**. Không cần quyền quản trị.
 
 Bạn có thể đổi lối tắt sau ở tab **Settings** (Cài đặt).
 
-Không muốn cài? Tải `ScreenTune-1.0.0-windows.zip`, giải nén vào một thư mục bạn sẽ giữ lâu dài rồi mở `ScreenTune.exe`.
+Không muốn cài? Tải `ScreenTune-1.1.0-windows.zip`, giải nén vào một thư mục bạn sẽ giữ lâu dài rồi mở `ScreenTune.exe`.
 
 App chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC" và ghi không rõ nhà phát hành. Chỉ tải ScreenTune từ trang này. Bạn có thể so file với mã SHA-256 ghi ở trang Releases:
 
 ```powershell
-Get-FileHash ScreenTune-1.0.0-setup.exe
+Get-FileHash ScreenTune-1.1.0-setup.exe
 ```
 
 ## Hướng dẫn sử dụng

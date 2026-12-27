@@ -22,17 +22,17 @@ ScreenTune collects no data and needs no account. The downloaded app never goes 
 
 You need 64-bit Windows 10 (version 2004 or newer) or Windows 11.
 
-1. Download `ScreenTune-1.0.0-setup.exe` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+1. Download `ScreenTune-1.1.0-setup.exe` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
 2. Open it, choose whether you want a Start menu and a desktop shortcut, then click **Install**. It needs no administrator rights.
 
 You can change the shortcuts later on the **Settings** tab.
 
-Prefer not to install? Download `ScreenTune-1.0.0-windows.zip`, unzip it to a folder you will keep and open `ScreenTune.exe`.
+Prefer not to install? Download `ScreenTune-1.1.0-windows.zip`, unzip it to a folder you will keep and open `ScreenTune.exe`.
 
 The app is not signed yet, so Windows may show "Windows protected your PC" with an unknown publisher. Only download ScreenTune from this page. You can compare the file with the SHA-256 on the Releases page:
 
 ```powershell
-Get-FileHash ScreenTune-1.0.0-setup.exe
+Get-FileHash ScreenTune-1.1.0-setup.exe
 ```
 
 ## How to use
