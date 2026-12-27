@@ -11,7 +11,7 @@
 - **Adjust each display.** Brightness, contrast, gamma, color temperature, red, green, blue, saturation and hue.
 - **Colors stay.** Every change is saved at once. On supported graphics cards the app does not need to run in the background or start with Windows.
 - **Match colors.** Copy one display's settings to all the others.
-- **Profiles.** Save, rename, export and import your own settings.
+- **Profiles.** Save your own settings, and share them as a short code.
 - **Safe.** Undo, a button and a hotkey that restore the original colors, and a 15-second check for very dark settings.
 - **4 languages.** English, Vietnamese, Japanese and Simplified Chinese.
 
@@ -37,7 +37,8 @@ Get-FileHash ScreenTune-1.0.0-windows.zip
 2. **Fine-tune.** Choose a display from the list and drag the sliders. The test strip at the bottom helps you judge: you should see all 5 dark patches and all 5 light patches.
 3. **Match the other displays.** Choose the display you like and click **Match colors**. Contrast is not copied, because every monitor has its own scale.
 4. **Save a profile.** On the **Profiles** tab, click **Save current colors…**. Double-click a profile to use it again.
-5. **Change the language** on the **Settings** tab.
+5. **Share a profile.** Choose it and click **Copy code**, then send the code, for example `ST1-DHQ5-ZZAP-CQ40-BYHK`. The other person clicks **Paste code…**. The code holds only colors, nothing about your PC, and leaves out contrast.
+6. **Change the language** on the **Settings** tab.
 
 Close the app whenever you like. The colors stay.
 

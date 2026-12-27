@@ -118,6 +118,20 @@ TEXTS = {
     "Update with current colors": ("Cập nhật theo màu hiện tại", "現在の色で更新", "用当前颜色更新"),
     "Rename…": ("Đổi tên…", "名前を変更…", "重命名…"),
     "Delete": ("Xóa", "削除", "删除"),
+    "Copy code": ("Sao chép mã", "コードをコピー", "复制代码"),
+    "Paste code…": ("Dán mã…", "コードを貼り付け…", "粘贴代码…"),
+    "Paste code": ("Dán mã", "コードを貼り付け", "粘贴代码"),
+    "Continue": ("Tiếp tục", "続ける", "继续"),
+    "Code copied: {code}": ("Đã sao chép mã: {code}", "コードをコピーしました：{code}", "已复制代码：{code}"),
+    "The colors are saved as a new profile. Code:": (
+        "Màu trong mã sẽ được lưu thành profile mới. Mã:", "色は新しいプロファイルとして保存されます。コード：",
+        "颜色将保存为新的配置文件。代码："),
+    "a code can hold 8 displays at most": (
+        "một mã chỉ chứa được tối đa 8 màn", "1 つのコードに保存できる画面は 8 台までです", "一个代码最多包含 8 台显示器"),
+    "this is not a ScreenTune code": (
+        "đây không phải mã của ScreenTune", "ScreenTune のコードではありません", "这不是 ScreenTune 代码"),
+    "the code has a typing mistake or a part is missing": (
+        "mã bị gõ sai hoặc thiếu một phần", "コードに誤りがあるか、一部が欠けています", "代码有误或不完整"),
     "Export to file…": ("Xuất ra file…", "ファイルに書き出す…", "导出到文件…"),
     "Import from file…": ("Nhập từ file…", "ファイルから読み込む…", "从文件导入…"),
     "Save new profile": ("Lưu profile mới", "新しいプロファイルを保存", "保存新配置文件"),

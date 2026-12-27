@@ -11,7 +11,7 @@
 - **Chỉnh tay từng màn.** Độ sáng, tương phản, gamma, nhiệt độ màu, đỏ, lục, lam, độ rực và sắc màu.
 - **Màu được giữ lại.** Mỗi thay đổi được lưu ngay. Với card đồ họa được hỗ trợ, app không cần chạy nền hay khởi động cùng Windows.
 - **Đồng bộ màu.** Chép thông số của một màn sang tất cả các màn còn lại.
-- **Profile.** Lưu, đổi tên, xuất và nhập các bộ màu của riêng bạn.
+- **Profile.** Lưu các bộ màu của riêng bạn và chia sẻ bằng một dãy mã ngắn.
 - **An toàn.** Có hoàn tác, nút và phím tắt để về màu gốc, và bước xác nhận 15 giây khi chỉnh quá tối.
 - **4 ngôn ngữ.** Anh, Việt, Nhật và Trung giản thể.
 
@@ -39,6 +39,7 @@ App mở lần đầu bằng tiếng Anh. Để đổi sang tiếng Việt, vào
 2. **Chỉnh thêm.** Chọn màn trong danh sách rồi kéo các thanh trượt. Dải thử màu ở dưới giúp bạn đánh giá: nên thấy đủ 5 ô tối và 5 ô sáng.
 3. **Đồng bộ các màn khác.** Chọn màn bạn ưng ý rồi bấm **Đồng bộ màu**. Tương phản không được chép, vì mỗi màn có thang riêng.
 4. **Lưu profile.** Ở tab **Profile**, bấm **Lưu màu hiện tại…**. Muốn dùng lại thì bấm đúp vào profile đó.
+5. **Chia sẻ profile.** Chọn profile, bấm **Sao chép mã** rồi gửi mã đi, ví dụ `ST1-DHQ5-ZZAP-CQ40-BYHK`. Người nhận bấm **Dán mã…**. Mã chỉ chứa màu, không có thông tin về máy của bạn, và không gồm tương phản.
 
 Bạn có thể đóng app bất cứ lúc nào, màu vẫn giữ nguyên.
 

@@ -1,6 +1,7 @@
 """Settings, ready-made presets and profile files."""
 import hashlib
 import json
+import zlib
 from pathlib import Path
 
 from apply import save_json
@@ -92,6 +93,65 @@ def read_profile(path):
     except (ValueError, RecursionError) as e:
         raise ValueError(tr("the file content is not valid")) from e
     return check_profile(raw)
+
+
+# --- profile codes: the colours of up to 8 displays as text that is easy to send ---
+
+# Fixed for codes that start with ST1, whatever LIMITS becomes later: name, lowest, highest, steps per unit.
+CODE_FIELDS = (("temperature", 3400, 10000, 1), ("gamma", 1.6, 2.8, 100), ("red", 50, 100, 1), ("green", 50, 100, 1),
+               ("blue", 50, 100, 1), ("saturation", 0, 200, 1), ("hue", -45, 45, 1), ("brightness", -1, 100, 1))
+CODE_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # without I, L, O and U, which are easy to misread
+
+
+def _checksum(number):
+    return zlib.crc32(str(number).encode()) % 32 ** 4
+
+
+def to_code(settings):
+    """settings: one dict per display. Contrast is left out, because every monitor has its own scale."""
+    if all(s == settings[0] for s in settings):
+        settings = settings[:1]
+    if len(settings) > 8:
+        raise ValueError(tr("a code can hold 8 displays at most"))
+    number = 0
+    for s in reversed(settings):
+        for name, lo, hi, steps in reversed(CODE_FIELDS):
+            value = -1 if s[name] is None else s[name]  # only brightness can be None
+            number = number * (round((hi - lo) * steps) + 1) + round((value - lo) * steps)
+    number = number * 8 + len(settings) - 1
+    number = number * 32 ** 4 + _checksum(number)
+    text = ""
+    while number:
+        number, digit = divmod(number, 32)
+        text = CODE_LETTERS[digit] + text
+    return "-".join(["ST1"] + [text[i:i + 4] for i in range(0, len(text), 4)])
+
+
+def from_code(text):
+    """The settings in a code. Forgives spaces, dashes, small letters and O, I, L typed for 0 and 1."""
+    text = "".join(c for c in text.upper() if c not in "-" and not c.isspace())
+    body = text[3:].translate(str.maketrans("OIL", "011"))
+    if not text.startswith("ST1") or not body or len(body) > 200 or set(body) - set(CODE_LETTERS):
+        raise ValueError(tr("this is not a ScreenTune code"))
+    number = 0
+    for c in body:
+        number = number * 32 + CODE_LETTERS.index(c)
+    number, check = divmod(number, 32 ** 4)
+    if check != _checksum(number):
+        raise ValueError(tr("the code has a typing mistake or a part is missing"))
+    number, count = divmod(number, 8)
+    out = []
+    for _ in range(count + 1):
+        s = dict(NEUTRAL)
+        for name, lo, hi, steps in CODE_FIELDS:
+            number, step = divmod(number, round((hi - lo) * steps) + 1)
+            s[name] = round(lo + step / steps, 2) if steps > 1 else lo + step
+        if s["brightness"] < 0:
+            s["brightness"] = None
+        out.append(check_settings(s))
+    if number:
+        raise ValueError(tr("this is not a ScreenTune code"))
+    return out
 
 
 class Store:

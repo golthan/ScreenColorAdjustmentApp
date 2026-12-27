@@ -1,6 +1,6 @@
 """The main window. Shows the controller's state and passes on what the user does."""
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
                                QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout,
@@ -11,7 +11,7 @@ import lang
 from controller import CONFIRM_SECONDS
 from lang import APP, AUTHOR, LANGUAGES, tr
 from look import (Banner, Countdown, Picker, PresetCard, Slider, Tabs, TestStrip, lift, scene, slide_to)
-from profiles import LIMITS, NEUTRAL, PRESETS, SPECS, read_profile
+from profiles import LIMITS, NEUTRAL, PRESETS, SPECS, from_code, read_profile, to_code
 
 # Grouped by what the eye judges: light, white, colour. None leaves a gap.
 ROWS = [("brightness", "Brightness", " %"), ("contrast", "Contrast", " %"), ("gamma", "Gamma", ""), None,
@@ -218,6 +218,7 @@ class Window(QWidget):
         for text, action, needs in ((tr("Save current colors…"), self.save_new, False), (tr("Use"), self.use_profile, True),
                                     (tr("Update with current colors"), self.overwrite, True),
                                     (tr("Rename…"), self.rename, True), (tr("Delete"), self.delete, True),
+                                    (tr("Copy code"), self.copy_code, True), (tr("Paste code…"), self.paste_code, False),
                                     (tr("Export to file…"), self.export_file, True),
                                     (tr("Import from file…"), self.import_file, False)):
             b = QPushButton(text)
@@ -396,9 +397,9 @@ class Window(QWidget):
         try:
             action()
         except ValueError as e:
-            self.ask(tr("That did not work: {reason}.").format(reason=e), tr(tr("OK")))
+            self.ask(tr("That did not work: {reason}.").format(reason=e), tr("OK"))
         except OSError as e:
-            self.ask(tr("The file could not be written: {reason}.").format(reason=e.strerror or e), tr(tr("OK")))
+            self.ask(tr("The file could not be written: {reason}.").format(reason=e.strerror or e), tr("OK"))
 
     def ask(self, text, yes, no=None):
         """Our own button texts, because Qt only knows some of the languages."""
@@ -443,15 +444,19 @@ class Window(QWidget):
             out.setdefault(d.key, self.c._entry(d.key))
         return out
 
-    def ask_name(self, title, text=""):
+    def ask_text(self, title, label, text, agree):
         box = QInputDialog(self)
         box.setWindowTitle(title)
-        box.setLabelText(tr("Profile name:"))
+        box.setLabelText(label)
         box.setTextValue(text)
-        box.setOkButtonText(tr("Save"))
+        box.setOkButtonText(agree)
         box.setCancelButtonText(tr("Cancel"))
-        ok, name = box.exec(), box.textValue().strip()
-        if not ok or not name:
+        box.resize(460, box.sizeHint().height())  # wide enough for the code of two displays
+        return box.textValue().strip() if box.exec() else ""
+
+    def ask_name(self, title, text=""):
+        name = self.ask_text(title, tr("Profile name:"), text, tr("Save"))
+        if not name:
             return None
         if self.c.store.exists(name) and name.casefold() != text.casefold() and not self.confirm(
                 tr("A profile named “{name}” exists. Replace it?").format(name=name)):
@@ -492,6 +497,29 @@ class Window(QWidget):
         if self.confirm(tr("Delete the profile “{name}” for good?").format(name=name)):
             self.c.store.delete(name)
             self.fill_profiles()
+
+    def copy_code(self):
+        stored = self.c.store.load(self.chosen())["displays"]
+        hw.adopt(stored, self.c.displays)
+        here = [stored[d.key] for d in self.c.displays if d.key in stored]
+        code = to_code([e["settings"] for e in here or stored.values()])
+        QGuiApplication.clipboard().setText(code)
+        self.show_message(tr("Code copied: {code}").format(code=code), False)
+
+    def paste_code(self):
+        copied = QGuiApplication.clipboard().text().strip()
+        text = self.ask_text(tr("Paste code"), tr("The colors are saved as a new profile. Code:"),
+                             copied if copied.upper().startswith("ST1") and len(copied) < 300 else "", tr("Continue"))
+        if not text:
+            return
+        shared = from_code(text)
+        if not self.c.displays:
+            raise ValueError(tr("this profile has nothing for the connected displays"))
+        if name := self.ask_name(tr("Save new profile")):
+            # Display 1 of the code goes to display 1 here, and so on; displays beyond the code get its last colours.
+            self.c.store.save(name, {d.key: {**self.c._entry(d.key), "settings": shared[min(i, len(shared) - 1)]}
+                                     for i, d in enumerate(self.c.displays)})
+            self.fill_profiles(name)
 
     def import_file(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("Import profile"), "", tr("Profile files") + " (*.json)")

@@ -1,6 +1,7 @@
 import ast
 import json
 import math
+import random
 import re
 import sys
 import tempfile
@@ -457,6 +458,37 @@ class ProfileTest(unittest.TestCase):
             self.assertEqual(s.load_state(), (False, {}))
             s.save_state(True, d)
             self.assertEqual(s.load_state(), (True, d))
+
+    def test_code_round_trip(self):
+        rng = random.Random(1)
+        every = [{**P.NEUTRAL, **{n: lo + rng.randint(0, round((hi - lo) * k)) / k if k > 1 else rng.randint(lo, hi)
+                                  for n, lo, hi, k in P.CODE_FIELDS}} for _ in range(300)]
+        for s in every:
+            s["gamma"] = round(s["gamma"], 2)
+            s["brightness"] = None if s["brightness"] < 0 else s["brightness"]
+        for i in range(0, 300, 6):
+            for n in (1, 2, 6):
+                self.assertEqual(P.from_code(P.to_code(every[i:i + n])), every[i:i + n])
+        ends = [{**P.NEUTRAL, **{n: v[i] for n, *v, _ in P.CODE_FIELDS}, "brightness": (0, 100)[i]} for i in (0, 1)]
+        self.assertEqual(P.from_code(P.to_code(ends)), ends)
+        self.assertEqual(P.to_code([STRONG, dict(STRONG)]), P.to_code([STRONG]))  # same colours are stored once
+        self.assertIsNone(P.from_code(P.to_code([{**STRONG, "contrast": 80}]))[0]["contrast"])
+
+    def test_code_format_stays_readable_in_later_versions(self):
+        self.assertEqual(P.from_code("ST1-DHQ5-ZZAP-CQ40-BYHK"), [STRONG])
+
+    def test_code_mistakes(self):
+        code = P.to_code([STRONG])
+        self.assertEqual(P.from_code(f"  {code.lower().replace('-', ' ')}\n"), [STRONG])
+        for i, c in enumerate(code):  # every single wrong letter is noticed
+            if c != "-":
+                with self.assertRaises(ValueError):
+                    P.from_code(code[:i] + ("2" if c != "2" else "3") + code[i + 1:])
+        for bad in ("", "ST1", "ST1-", code[:-1], code + "0", "ST2" + code[3:], "ST1-é", "ST1-" + "Z" * 500, "hello"):
+            with self.assertRaises(ValueError):
+                P.from_code(bad)
+        with self.assertRaises(ValueError):
+            P.to_code([{**STRONG, "hue": i} for i in range(9)])
 
     def test_adopt(self):
         def d(key, port):
