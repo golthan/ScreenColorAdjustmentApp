@@ -1,0 +1,97 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Icon ScreenTune"></p>
+<h1 align="center">ScreenTune</h1>
+<p align="center">Chỉnh màu cho mọi màn hình trên máy Windows, và giữ nguyên màu sau khi khởi động lại.</p>
+<p align="center"><a href="README.md">English</a> | <b>Tiếng Việt</b></p>
+
+![Tab Chỉnh màu](docs/color-vi.png)
+
+## Tính năng
+
+- **10 mẫu có sẵn.** Bấm một lần là dùng: làm việc, đọc sách, xem phim, chơi game…
+- **Chỉnh tay từng màn.** Độ sáng, tương phản, gamma, nhiệt độ màu, đỏ, lục, lam, độ rực và sắc màu.
+- **Màu được giữ lại.** Mỗi thay đổi được lưu ngay. Với card đồ họa được hỗ trợ, app không cần chạy nền hay khởi động cùng Windows.
+- **Đồng bộ màu.** Chép thông số của một màn sang tất cả các màn còn lại.
+- **Profile.** Lưu, đổi tên, xuất và nhập các bộ màu của riêng bạn.
+- **An toàn.** Có hoàn tác, nút và phím tắt để về màu gốc, và bước xác nhận 15 giây khi chỉnh quá tối.
+- **4 ngôn ngữ.** Anh, Việt, Nhật và Trung giản thể.
+
+ScreenTune không thu thập dữ liệu và không cần tài khoản. App chỉ dùng mạng trong lần chạy đầu tiên, để tải các phần cần thiết.
+
+## Cài đặt
+
+Bạn cần Windows 10 (bản 2004 trở lên) hoặc Windows 11, và [Python 3.10 trở lên](https://www.python.org/downloads/). Khi cài Python, nhớ tích **Add python.exe to PATH**.
+
+1. Trên trang này, bấm **Code**, chọn **Download ZIP**, rồi giải nén vào một thư mục bạn sẽ giữ lâu dài.
+2. Bấm đúp `run.bat`. Lần đầu app tải khoảng 80 MB.
+3. Không bắt buộc: bấm đúp `shortcut.bat` để đưa ScreenTune ra màn hình nền và menu Start.
+
+## Hướng dẫn sử dụng
+
+App mở lần đầu bằng tiếng Anh. Để đổi sang tiếng Việt, vào tab **Settings**, mục **Language**, chọn **Tiếng Việt**.
+
+1. **Chọn một mẫu** ở tab **Chỉnh màu**. Nếu chỉ muốn đổi một màn, bỏ tích **Dùng mẫu cho mọi màn**.
+2. **Chỉnh thêm.** Chọn màn trong danh sách rồi kéo các thanh trượt. Dải thử màu ở dưới giúp bạn đánh giá: nên thấy đủ 5 ô tối và 5 ô sáng.
+3. **Đồng bộ các màn khác.** Chọn màn bạn ưng ý rồi bấm **Đồng bộ màu**. Tương phản không được chép, vì mỗi màn có thang riêng.
+4. **Lưu profile.** Ở tab **Profile**, bấm **Lưu màu hiện tại…**. Muốn dùng lại thì bấm đúp vào profile đó.
+
+Bạn có thể đóng app bất cứ lúc nào, màu vẫn giữ nguyên.
+
+![Tab Profile](docs/profiles-vi.png)
+
+### Về lại màu gốc
+
+- Bấm **Khôi phục màu gốc**, hoặc
+- nhấn **Ctrl+Alt+Shift+R** khi app đang mở, hoặc
+- chạy `restore.bat` khi app đã đóng.
+
+Muốn gỡ app, hãy khôi phục màu gốc trước, rồi xóa thư mục ScreenTune và các lối tắt. Thiết lập của bạn nằm ở `%APPDATA%\SceenColorAdjustmentApp`; nếu không cần nữa thì xóa luôn thư mục đó.
+
+## Mẫu có sẵn
+
+Mọi mẫu dùng độ sáng 100% và giữ nguyên tương phản của màn.
+
+| Mẫu | Nhiệt độ | Gamma | Độ rực | Dựa trên |
+|---|---|---|---|---|
+| Trung tính | 6500K | 2.2 | 100% | [sRGB / D65](https://support.apple.com/en-ug/108321) |
+| Ban ngày | 6500K | 2.0 | 100% | Ước lượng cho phòng sáng |
+| Dịu mắt | 5500K | 2.2 | 100% | [Diễn đàn f.lux](https://forum.justgetflux.com/) |
+| Buổi tối | 4200K | 2.2 | 100% | [Mức "fluorescent" của f.lux](https://www.ghacks.net/2009/04/06/computer-monitor-lighting-software-flux/) |
+| Đêm khuya | 3400K | 2.2 | 100% | [Mức "halogen" của f.lux](https://www.ghacks.net/2009/04/06/computer-monitor-lighting-software-flux/) |
+| Đọc sách | 5000K | 2.2 | 60% | Trắng D50 của giấy; độ rực là ước lượng |
+| Xem phim | 6500K | 2.4 | 100% | [Chuẩn xem Rec. 709](https://www.igorslab.de/en/all-around-the-topic-colors-part-2-monitor-basics/) |
+| Chơi game | 6500K | 1.9 | 120% | Ước lượng |
+| In ấn | 5000K | 2.2 | 100% | [Canon: chỉnh màn hình](https://ij.manual.canon/ij/webmanual/PrintStudioPro/W/1.2/EN/DPPG/dppg_2-06.html) |
+| Đen trắng | 6500K | 2.2 | 0% | Bỏ màu để tập trung |
+
+## Máy của bạn dùng được những gì
+
+ScreenTune hỏi Windows xem từng màn hỗ trợ gì. Mục nào không dùng được sẽ bị khóa và có ghi lý do.
+
+| Mục chỉnh | Điều kiện |
+|---|---|
+| Nhiệt độ màu, gamma, đỏ, lục, lam | Hầu hết máy tính |
+| Độ rực và sắc màu | NVIDIA GTX 10, AMD RX 400/500, Intel thế hệ 10 (Ice Lake) trở lên |
+| Độ sáng, tương phản của màn rời | Bật DDC/CI trong menu của màn |
+| Độ sáng màn laptop | Chỉnh qua Windows |
+
+Cần biết:
+
+- Hiện mới thử trên một máy: Windows 11, RTX 3060 và hai màn hình. Laptop và các card khác chưa được thử.
+- Nếu máy không hỗ trợ độ rực và sắc màu, Windows sẽ quên màu khi bạn đăng xuất. Khi đó ScreenTune thêm một bước nhỏ để đặt lại màu lúc đăng nhập.
+- Hãy tắt HDR, Night Light và f.lux khi dùng ScreenTune, vì chúng cùng thay đổi màu.
+- **Đồng bộ màu** chỉ chép thông số. Hai tấm nền khác nhau vẫn có thể hơi lệch màu.
+- App chỉ chạy trên Windows, chưa có bản cho Mac hay Linux.
+
+## Dành cho lập trình viên
+
+App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Sau lần chạy `run.bat` đầu tiên:
+
+```powershell
+.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+Bộ test dùng màn hình giả nên không đổi màu máy bạn. Các script trong `tools` thì có đổi màu màn thật trong thời gian ngắn.
+
+## Tác giả
+
+Làm bởi [Golthan](https://github.com/golthan).
