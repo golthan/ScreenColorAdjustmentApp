@@ -1,7 +1,7 @@
 """The main window. Shows the controller's state and passes on what the user does."""
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QIcon
-from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
+from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -11,7 +11,7 @@ import lang
 from controller import CONFIRM_SECONDS
 from lang import APP, AUTHOR, LANGUAGES, tr
 from look import (Banner, Countdown, Picker, PresetCard, Slider, Tabs, TestStrip, lift, scene, slide_to)
-from profiles import LIMITS, NEUTRAL, PRESETS, SPECS, from_code, read_profile, to_code
+from profiles import LIMITS, NEUTRAL, PRESETS, SPECS, from_code, to_code
 
 # Grouped by what the eye judges: light, white, colour. None leaves a gap.
 ROWS = [("brightness", "Brightness", " %"), ("contrast", "Contrast", " %"), ("gamma", "Gamma", ""), None,
@@ -218,9 +218,7 @@ class Window(QWidget):
         for text, action, needs in ((tr("Save current colors…"), self.save_new, False), (tr("Use"), self.use_profile, True),
                                     (tr("Update with current colors"), self.overwrite, True),
                                     (tr("Rename…"), self.rename, True), (tr("Delete"), self.delete, True),
-                                    (tr("Copy code"), self.copy_code, True), (tr("Paste code…"), self.paste_code, False),
-                                    (tr("Export to file…"), self.export_file, True),
-                                    (tr("Import from file…"), self.import_file, False)):
+                                    (tr("Copy code"), self.copy_code, True), (tr("Paste code…"), self.paste_code, False)):
             b = QPushButton(text)
             if not needs and action == self.save_new:
                 b.setObjectName("primary")
@@ -520,19 +518,6 @@ class Window(QWidget):
             self.c.store.save(name, {d.key: {**self.c._entry(d.key), "settings": shared[min(i, len(shared) - 1)]}
                                      for i, d in enumerate(self.c.displays)})
             self.fill_profiles(name)
-
-    def import_file(self):
-        path, _ = QFileDialog.getOpenFileName(self, tr("Import profile"), "", tr("Profile files") + " (*.json)")
-        if path:
-            p = read_profile(path)
-            if name := (p["name"] if not self.c.store.exists(p["name"]) else self.ask_name(tr("That name exists, choose another"))):
-                self.c.store.save(name, p["displays"])
-                self.fill_profiles(name)
-
-    def export_file(self):
-        path, _ = QFileDialog.getSaveFileName(self, tr("Export profile"), "profile.json", tr("Profile files") + " (*.json)")
-        if path:
-            self.c.store.export(self.chosen(), path)
 
     # --- displays ---
 

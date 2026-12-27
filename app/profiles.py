@@ -81,7 +81,7 @@ def check_profile(raw):
 
 
 def read_profile(path):
-    """Read a file from anywhere. Raises ValueError with a message for the user."""
+    """Read a file, which someone may have edited. Raises ValueError with a message for the user."""
     try:
         if Path(path).stat().st_size > MAX_FILE:
             raise ValueError(tr("the file is too large"))
@@ -170,7 +170,7 @@ class Store:
         for f in self.folder.glob("*.json"):
             try:
                 name = read_profile(f)["name"]
-                if self._file(name) == f:  # files copied in by hand must come through Import
+                if self._file(name) == f:  # a file copied or renamed by hand could not be opened by its name
                     found.append(name)
             except ValueError:
                 continue  # a damaged file must not hide the others
@@ -185,9 +185,6 @@ class Store:
     def save(self, name, displays):
         p = check_profile({"version": 1, "name": name, "displays": displays})
         save_json(self._file(p["name"]), p)
-
-    def export(self, name, path):
-        save_json(Path(path), self.load(name))
 
     def rename(self, old, new):
         p = self.load(old)

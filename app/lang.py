@@ -132,14 +132,8 @@ TEXTS = {
         "đây không phải mã của ScreenTune", "ScreenTune のコードではありません", "这不是 ScreenTune 代码"),
     "the code has a typing mistake or a part is missing": (
         "mã bị gõ sai hoặc thiếu một phần", "コードに誤りがあるか、一部が欠けています", "代码有误或不完整"),
-    "Export to file…": ("Xuất ra file…", "ファイルに書き出す…", "导出到文件…"),
-    "Import from file…": ("Nhập từ file…", "ファイルから読み込む…", "从文件导入…"),
     "Save new profile": ("Lưu profile mới", "新しいプロファイルを保存", "保存新配置文件"),
     "Rename profile": ("Đổi tên profile", "プロファイル名を変更", "重命名配置文件"),
-    "That name exists, choose another": ("Tên đã có, đổi tên", "同じ名前があります。別の名前にしてください", "名称已存在，请换一个"),
-    "Import profile": ("Nhập profile", "プロファイルを読み込む", "导入配置文件"),
-    "Export profile": ("Xuất profile", "プロファイルを書き出す", "导出配置文件"),
-    "Profile files": ("File profile", "プロファイル", "配置文件"),
     "Profile name:": ("Tên profile:", "プロファイル名：", "配置文件名称："),
     "A profile named “{name}” exists. Replace it?": (
         "Đã có profile “{name}”. Ghi đè?", "「{name}」は既にあります。置き換えますか？", "已有配置文件“{name}”。要替换吗？"),

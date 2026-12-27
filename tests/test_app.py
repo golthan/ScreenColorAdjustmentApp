@@ -451,8 +451,6 @@ class ProfileTest(unittest.TestCase):
             s.rename("CON", "con")
             s.rename("con", "Khác")
             self.assertEqual(s.load("Khác")["displays"], d)
-            s.export("Khác", Path(t) / "x.json")
-            self.assertEqual(P.read_profile(Path(t) / "x.json")["displays"], d)
             s.delete("Khác")
             self.assertEqual(s.names(), ["Tối: phòng/ngủ?"])
             self.assertEqual(s.load_state(), (False, {}))
