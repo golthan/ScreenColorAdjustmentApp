@@ -60,5 +60,13 @@ with tempfile.TemporaryDirectory() as work:
         shutil.copy(ROOT / "licenses" / name, notices / name)
 
     archive = Path(shutil.make_archive(str(DIST / f"ScreenTune-{VERSION}-windows"), "zip", out, "ScreenTune"))
+ready = DIST / "ScreenTune"  # the same app, unzipped, to open from here
+try:
+    if ready.exists():
+        ready.rename(DIST / "old")  # fails as a whole while the app is open, so a running copy is never half deleted
+        shutil.rmtree(DIST / "old")
+    shutil.unpack_archive(archive, DIST)
+except PermissionError:
+    sys.exit("dist\\ScreenTune is still the old version: close ScreenTune and run build.bat again.")
 print(archive.name, f"{archive.stat().st_size / 1e6:.1f} MB")
 print("SHA-256", hashlib.sha256(archive.read_bytes()).hexdigest())
