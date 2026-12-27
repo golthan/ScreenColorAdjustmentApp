@@ -23,7 +23,8 @@ You need 64-bit Windows 10 (version 2004 or newer) or Windows 11.
 
 1. Download `ScreenTune-1.0.0-windows.zip` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
 2. Unzip it to a folder you will keep.
-3. Open `ScreenTune.exe`. Right-click it to pin it to the Start menu.
+3. Open `ScreenTune.exe`.
+4. Optional: on the **Settings** tab, under **Shortcuts**, tick **Desktop** or **Start menu** to open the app from there.
 
 The app is not signed yet, so Windows may show "Windows protected your PC" with an unknown publisher. Only download ScreenTune from this page. You can compare the file with the SHA-256 on the Releases page:
 
@@ -50,7 +51,7 @@ Close the app whenever you like. The colors stay.
 - press **Ctrl+Alt+Shift+R** while the app is open, or
 - run `restore.bat` when the app is closed.
 
-To uninstall, restore the original colors first, then delete the ScreenTune folder and its shortcuts. Your settings are in `%APPDATA%\SceenColorAdjustmentApp`; delete that folder too if you do not need them.
+To uninstall, restore the original colors and untick the shortcuts first, then delete the ScreenTune folder. Your settings are in `%APPDATA%\SceenColorAdjustmentApp`; delete that folder too if you do not need them.
 
 ## Presets
 

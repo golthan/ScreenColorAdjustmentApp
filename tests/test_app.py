@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "app"))
 import apply as A
 import displays as hw
 import lang
+import shortcuts
 import profiles as P
 
 
@@ -409,7 +410,7 @@ class ColourTest(unittest.TestCase):
 class LanguageTest(unittest.TestCase):
     def test_every_text_has_a_translation(self):
         used = {p[k] for p in P.PRESETS for k in ("name", "about")} | set(P.SPECS.values()) | {
-            v for v in hw.CONNECTORS.values() if " " in v} | {"Other port"}
+            v for v in hw.CONNECTORS.values() if " " in v} | {"Other port"} | set(shortcuts.PLACES)
         for f in Path(A.__file__).parent.glob("*.py"):
             for n in ast.walk(ast.parse(f.read_text("utf-8"))):
                 if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "tr" and isinstance(n.args[0], ast.Constant):
@@ -432,6 +433,26 @@ class LanguageTest(unittest.TestCase):
             self.assertEqual(s.load_language(), "ja")
             s.save_language("xx")
             self.assertEqual(s.load_language(), "en")
+
+
+class ShortcutTest(unittest.TestCase):
+    def test_on_off_and_a_moved_app(self):
+        with tempfile.TemporaryDirectory() as t:
+            f, exe = Path(t) / "ScreenTune.lnk", Path(t) / "My apps" / "ScreenTune.exe"
+            exe.parent.mkdir()
+            exe.touch()
+            with mock.patch.object(shortcuts, "_file", lambda place: f), mock.patch.object(shortcuts, "target", lambda: exe):
+                shortcuts.switch("Desktop", False)  # nothing there yet
+                shortcuts.switch("Desktop", True)
+                shortcuts.switch("Desktop", True)
+                self.assertTrue(f.exists() and shortcuts.exists("Desktop"))
+                with mock.patch.object(shortcuts, "target", lambda: Path(t) / "moved.exe"):
+                    self.assertFalse(shortcuts.exists("Desktop"))
+                shortcuts.switch("Desktop", False)
+                self.assertFalse(f.exists() or shortcuts.exists("Desktop"))
+            with mock.patch.object(shortcuts, "_file", lambda place: Path(t) / "no folder" / "x.lnk"):
+                with self.assertRaises(OSError):
+                    shortcuts.switch("Desktop", True)
 
 
 class ProfileTest(unittest.TestCase):

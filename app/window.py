@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QDoubleSpin
 
 import displays as hw
 import lang
+import shortcuts
 from controller import CONFIRM_SECONDS
 from lang import APP, AUTHOR, LANGUAGES, tr
 from look import (Banner, Countdown, Picker, PresetCard, Slider, Tabs, TestStrip, lift, scene, slide_to)
@@ -248,6 +249,16 @@ class Window(QWidget):
         self.language.activated.connect(lambda _i: self.language_chosen.emit(self.language.currentData()),
                                         Qt.QueuedConnection)
         box.addWidget(self.language)
+        body.addWidget(card)
+        card, box = panel(tr("Shortcuts"))
+        line = QHBoxLayout()
+        for place in shortcuts.PLACES:
+            b = QCheckBox(tr(place))
+            b.setChecked(shortcuts.exists(place))
+            b.clicked.connect(lambda on, b=b, place=place: self.set_shortcut(b, place, on))
+            line.addWidget(b)
+        line.addStretch(1)
+        box.addLayout(line)
         body.addWidget(card)
         card, self.display_list = panel(tr("Displays"))
         self.display_rows = QVBoxLayout()
@@ -518,6 +529,12 @@ class Window(QWidget):
             self.c.store.save(name, {d.key: {**self.c._entry(d.key), "settings": shared[min(i, len(shared) - 1)]}
                                      for i, d in enumerate(self.c.displays)})
             self.fill_profiles(name)
+
+    # --- settings ---
+
+    def set_shortcut(self, box, place, on):
+        self.guard(lambda: shortcuts.switch(place, on))
+        box.setChecked(shortcuts.exists(place))
 
     # --- displays ---
 

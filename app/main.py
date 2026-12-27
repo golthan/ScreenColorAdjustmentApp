@@ -104,7 +104,8 @@ def main():
     if restoring or "--apply" in sys.argv:
         return run_once(restoring)
 
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Golthan.ScreenTune")  # taskbar: our icon, not Python's
+    if not getattr(sys, "frozen", False):
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Golthan.ScreenTune")  # taskbar: our icon, not Python's
     app.setWindowIcon(QIcon(look.ICON))
     look.dress(app)
     try:

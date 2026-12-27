@@ -23,7 +23,8 @@ Bạn cần Windows 10 64-bit (bản 2004 trở lên) hoặc Windows 11.
 
 1. Tải `ScreenTune-1.0.0-windows.zip` ở [trang Releases](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
 2. Giải nén vào một thư mục bạn sẽ giữ lâu dài.
-3. Mở `ScreenTune.exe`. Bấm chuột phải vào file để ghim app vào menu Start.
+3. Mở `ScreenTune.exe`.
+4. Không bắt buộc: ở tab **Settings** (Cài đặt), mục **Shortcuts** (Lối tắt), tích **Desktop** hoặc **Start menu** để mở app từ đó.
 
 App chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC" và ghi không rõ nhà phát hành. Chỉ tải ScreenTune từ trang này. Bạn có thể so file với mã SHA-256 ghi ở trang Releases:
 
@@ -51,7 +52,7 @@ Bạn có thể đóng app bất cứ lúc nào, màu vẫn giữ nguyên.
 - nhấn **Ctrl+Alt+Shift+R** khi app đang mở, hoặc
 - chạy `restore.bat` khi app đã đóng.
 
-Muốn gỡ app, hãy khôi phục màu gốc trước, rồi xóa thư mục ScreenTune và các lối tắt. Thiết lập của bạn nằm ở `%APPDATA%\SceenColorAdjustmentApp`; nếu không cần nữa thì xóa luôn thư mục đó.
+Muốn gỡ app, hãy khôi phục màu gốc và bỏ tích các lối tắt trước, rồi xóa thư mục ScreenTune. Thiết lập của bạn nằm ở `%APPDATA%\SceenColorAdjustmentApp`; nếu không cần nữa thì xóa luôn thư mục đó.
 
 ## Mẫu có sẵn
 

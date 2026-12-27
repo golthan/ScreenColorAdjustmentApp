@@ -161,6 +161,9 @@ TEXTS = {
     "the file content is not valid": ("nội dung file không hợp lệ", "ファイルの内容が正しくありません", "文件内容无效"),
     # settings tab
     "Language": ("Ngôn ngữ", "言語", "语言"),
+    "Shortcuts": ("Lối tắt", "ショートカット", "快捷方式"),
+    "Desktop": ("Màn hình nền", "デスクトップ", "桌面"),
+    "Start menu": ("Menu Start", "スタートメニュー", "开始菜单"),
     "Displays": ("Màn hình", "ディスプレイ", "显示器"),
     "Edit details…": ("Sửa thông tin…", "情報を編集…", "编辑信息…"),
     "Saving and restoring": ("Lưu và khôi phục", "保存と復元", "保存与还原"),
