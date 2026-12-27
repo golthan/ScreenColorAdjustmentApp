@@ -1,0 +1,255 @@
+"""Interface languages. The code holds the English text; the tables below hold the rest.
+
+tests/test_app.py fails when a text in the code has no translation here.
+"""
+APP, AUTHOR = "ScreenTune", "Golthan"
+LANGUAGES = {"en": "English", "vi": "Tiếng Việt", "ja": "日本語", "zh": "简体中文"}
+FONTS = {"ja": "Yu Gothic UI", "zh": "Microsoft YaHei UI"}  # Japanese and Chinese draw shared characters differently
+current = "en"
+
+
+def use(code):
+    global current
+    current = code if code in LANGUAGES else "en"
+
+
+def tr(text):
+    row = TEXTS.get(text)
+    return row[COLUMNS[current]] if row and current in COLUMNS else text
+
+
+COLUMNS = {"vi": 0, "ja": 1, "zh": 2}
+TEXTS = {
+    # tabs and headings
+    "Color": ("Chỉnh màu", "色の調整", "颜色调整"),
+    "Profiles": ("Profile", "プロファイル", "配置文件"),
+    "Settings": ("Cài đặt", "設定", "设置"),
+    "Pick a preset, or drag until it feels right": (
+        "Chọn một mẫu, hoặc kéo tới khi thấy dễ chịu", "プリセットを選ぶか、心地よい色までスライダーを動かしてください",
+        "选择预设，或拖动滑块直到看着舒服"),
+    "Made by": ("Tác giả", "作者", "作者"),
+    "Presets": ("Mẫu có sẵn", "プリセット", "预设"),
+    "Use presets on all displays": ("Dùng mẫu cho mọi màn", "すべての画面に適用", "预设应用于所有显示器"),
+    "Adjust each display": ("Chỉnh tay từng màn", "画面ごとの調整", "逐个显示器调整"),
+    "Display being adjusted": ("Màn đang chỉnh", "調整する画面", "正在调整的显示器"),
+    "Match colors": ("Đồng bộ màu", "色を同期", "同步颜色"),
+    "Gives the other displays this one's brightness, color temperature, gamma, R/G/B, saturation and hue. "
+    "Contrast stays, because every monitor has its own scale.": (
+        "Các màn còn lại nhận độ sáng, nhiệt độ màu, gamma, R/G/B, độ rực và sắc màu của màn đang chọn. "
+        "Tương phản giữ riêng vì mỗi màn có thang khác nhau.",
+        "選択中の画面の明るさ、色温度、ガンマ、RGB、彩度、色相を他の画面にも設定します。"
+        "コントラストは機種ごとに目盛りが異なるため変更しません。",
+        "将所选显示器的亮度、色温、伽马、RGB、饱和度和色相应用到其他显示器。对比度的刻度因显示器而异，因此保持不变。"),
+    "Reset this display": ("Đặt lại màn này", "この画面をリセット", "重置此显示器"),
+    # settings of a display
+    "Brightness": ("Độ sáng", "明るさ", "亮度"),
+    "Contrast": ("Tương phản", "コントラスト", "对比度"),
+    "Gamma": ("Gamma", "ガンマ", "伽马"),
+    "Color temperature": ("Nhiệt độ màu", "色温度", "色温"),
+    "Red": ("Đỏ", "赤", "红"),
+    "Green": ("Lục", "緑", "绿"),
+    "Blue": ("Lam", "青", "蓝"),
+    "Saturation": ("Độ rực", "彩度", "饱和度"),
+    "Hue": ("Sắc màu", "色相", "色相"),
+    "original colors": ("màu gốc", "元の色", "原始颜色"),
+    "HDR is on. Turn HDR off to adjust this": (
+        "Đang bật HDR, hãy tắt HDR để chỉnh", "HDR がオンです。調整するにはオフにしてください", "HDR 已开启，请先关闭 HDR 再调整"),
+    "This monitor cannot be adjusted from the computer": (
+        "Màn này không cho chỉnh từ máy tính", "この画面はパソコンから調整できません", "此显示器不支持从电脑调整"),
+    "The graphics card does not support this here": (
+        "Card đồ họa của màn này không hỗ trợ", "この画面ではグラフィックカードが対応していません", "此显示器所用的显卡不支持"),
+    "This display does not support color curves": (
+        "Màn này không hỗ trợ bảng gamma", "この画面はガンマ調整に対応していません", "此显示器不支持伽马调整"),
+    # presets
+    "Neutral": ("Trung tính", "標準", "标准"),
+    "The monitor's own colors: 6500K, gamma 2.2. For web, photos and design.": (
+        "Màu gốc của màn: 6500K, gamma 2.2. Hợp với web, ảnh và thiết kế.",
+        "画面本来の色（6500K、ガンマ 2.2）。ウェブ、写真、デザイン向け。", "显示器原始颜色：6500K，伽马 2.2。适合网页、照片和设计。"),
+    "Daytime": ("Ban ngày", "昼間", "白天"),
+    "Bright room: 6500K, gamma 2.0 so dark areas stay visible.": (
+        "Phòng sáng: 6500K, gamma 2.0 để vùng tối vẫn dễ nhìn.",
+        "明るい部屋向け。6500K、ガンマ 2.0 で暗部も見やすく。", "明亮房间：6500K，伽马 2.0，暗部依然清晰。"),
+    "Easy eyes": ("Dịu mắt", "目にやさしい", "柔和"),
+    "Long hours of work: 5500K, slightly warm.": (
+        "Làm việc nhiều giờ: 5500K, hơi ấm.",
+        "長時間の作業向け。5500K の少し暖かい色。", "长时间工作：5500K，略微偏暖。"),
+    "Evening": ("Buổi tối", "夕方", "傍晚"),
+    "After sunset: 4200K, warm.": (
+        "Sau khi mặt trời lặn: 4200K, ấm.",
+        "日没後向け。4200K の暖かい色。", "日落之后：4200K，温暖。"),
+    "Late night": ("Đêm khuya", "深夜", "深夜"),
+    "Dark room: 3400K like a halogen lamp, very warm.": (
+        "Phòng tối: 3400K như đèn halogen, rất ấm.", "暗い部屋向け。ハロゲン灯のような 3400K のとても暖かい色。",
+        "昏暗房间：3400K，如卤素灯般非常温暖。"),
+    "Reading": ("Đọc sách", "読書", "阅读"),
+    "Like paper: 5000K, paler colors.": (
+        "Giống giấy: 5000K, màu nhạt bớt.", "紙のような 5000K、色は控えめ。", "如同纸张：5000K，颜色更淡。"),
+    "Movies": ("Xem phim", "映画", "电影"),
+    "Dark room: 6500K, gamma 2.4 for deeper shadows.": (
+        "Phòng tối: 6500K, gamma 2.4 cho vùng tối sâu hơn.", "暗い部屋向け。6500K、ガンマ 2.4 で影を深く。",
+        "昏暗房间：6500K，伽马 2.4，暗部更深。"),
+    "Gaming": ("Chơi game", "ゲーム", "游戏"),
+    "Richer colors and lifted shadows, so opponents are easier to see.": (
+        "Màu rực hơn, vùng tối sáng lên để dễ thấy đối thủ.", "色を鮮やかに、暗部を明るくして敵を見つけやすく。",
+        "颜色更鲜艳，暗部更亮，更容易发现对手。"),
+    "Print": ("In ấn", "印刷", "印刷"),
+    "Compare with prints: D50 white (5000K), gamma 2.2.": (
+        "So màu với bản in: trắng D50 (5000K), gamma 2.2.", "印刷物との比較向け。白色点 D50（5000K）、ガンマ 2.2。",
+        "与印刷品对比：D50 白点（5000K），伽马 2.2。"),
+    "Grayscale": ("Đen trắng", "モノクロ", "黑白"),
+    "No color, for focus and less pull from social media.": (
+        "Bỏ màu để tập trung, bớt bị cuốn vào mạng xã hội.", "色をなくして集中しやすく、SNS の誘惑も減らします。",
+        "去除颜色，帮助专注，减少社交媒体的吸引。"),
+    # test strip
+    "Color test strip": ("Dải thử màu", "カラーテスト", "颜色测试条"),
+    "Greys, sample colors, near-black and near-white patches to judge by eye while adjusting": (
+        "Các ô xám, ô màu mẫu, ô gần đen và ô gần trắng để soi bằng mắt khi chỉnh",
+        "調整しながら目で確認するためのグレー、見本色、黒に近い色、白に近い色", "调整时供目视判断的灰阶、样本色、近黑和近白色块"),
+    "Dark: see all 5": ("Tối: thấy đủ 5 ô", "暗部：5 つ見えるか", "暗部：可见 5 格"),
+    "Light: see all 5": ("Sáng: thấy đủ 5 ô", "明部：5 つ見えるか", "亮部：可见 5 格"),
+    # profiles
+    "Saved profiles": ("Profile đã lưu", "保存したプロファイル", "已保存的配置文件"),
+    "A profile remembers the colors of every display. Double-click to use one.": (
+        "Mỗi profile nhớ màu của tất cả các màn. Bấm đúp để dùng.",
+        "プロファイルはすべての画面の色を記憶します。ダブルクリックで適用します。", "配置文件会记住所有显示器的颜色。双击即可使用。"),
+    "Profile list": ("Danh sách profile", "プロファイル一覧", "配置文件列表"),
+    "Save current colors…": ("Lưu màu hiện tại…", "現在の色を保存…", "保存当前颜色…"),
+    "Use": ("Dùng", "適用", "使用"),
+    "Update with current colors": ("Cập nhật theo màu hiện tại", "現在の色で更新", "用当前颜色更新"),
+    "Rename…": ("Đổi tên…", "名前を変更…", "重命名…"),
+    "Delete": ("Xóa", "削除", "删除"),
+    "Export to file…": ("Xuất ra file…", "ファイルに書き出す…", "导出到文件…"),
+    "Import from file…": ("Nhập từ file…", "ファイルから読み込む…", "从文件导入…"),
+    "Save new profile": ("Lưu profile mới", "新しいプロファイルを保存", "保存新配置文件"),
+    "Rename profile": ("Đổi tên profile", "プロファイル名を変更", "重命名配置文件"),
+    "That name exists, choose another": ("Tên đã có, đổi tên", "同じ名前があります。別の名前にしてください", "名称已存在，请换一个"),
+    "Import profile": ("Nhập profile", "プロファイルを読み込む", "导入配置文件"),
+    "Export profile": ("Xuất profile", "プロファイルを書き出す", "导出配置文件"),
+    "Profile files": ("File profile", "プロファイル", "配置文件"),
+    "Profile name:": ("Tên profile:", "プロファイル名：", "配置文件名称："),
+    "A profile named “{name}” exists. Replace it?": (
+        "Đã có profile “{name}”. Ghi đè?", "「{name}」は既にあります。置き換えますか？", "已有配置文件“{name}”。要替换吗？"),
+    "Replace “{name}” with the current colors?": (
+        "Ghi màu hiện tại đè lên “{name}”?", "「{name}」を現在の色で上書きしますか？", "用当前颜色替换“{name}”吗？"),
+    "Delete the profile “{name}” for good?": (
+        "Xóa hẳn profile “{name}”?", "プロファイル「{name}」を完全に削除しますか？", "要永久删除配置文件“{name}”吗？"),
+    "That did not work: {reason}.": ("Không thực hiện được: {reason}.", "実行できませんでした：{reason}。", "操作失败：{reason}。"),
+    "The file could not be written: {reason}.": (
+        "Không ghi được file: {reason}.", "ファイルに書き込めませんでした：{reason}。", "无法写入文件：{reason}。"),
+    "this profile has nothing for the connected displays": (
+        "profile này không có thông số cho màn đang cắm", "接続中の画面の設定がこのプロファイルにありません",
+        "此配置文件没有适用于已连接显示器的设置"),
+    "the color settings are missing": ("thiếu phần thông số màu", "色の設定がありません", "缺少颜色设置"),
+    "the value for “{name}” is not valid": (
+        "giá trị “{name}” không hợp lệ", "「{name}」の値が正しくありません", "“{name}”的值无效"),
+    "the list of displays is missing": ("thiếu danh sách màn", "画面の一覧がありません", "缺少显示器列表"),
+    "the display information is not valid": (
+        "thông tin màn không hợp lệ", "画面の情報が正しくありません", "显示器信息无效"),
+    "this is not a profile of this app": (
+        "không phải profile của ứng dụng này", "このアプリのプロファイルではありません", "这不是本应用的配置文件"),
+    "the profile name is not valid": ("tên profile không hợp lệ", "プロファイル名が正しくありません", "配置文件名称无效"),
+    "the file is too large": ("file quá lớn", "ファイルが大きすぎます", "文件过大"),
+    "the file could not be read": ("không đọc được file", "ファイルを読み込めませんでした", "无法读取文件"),
+    "the file content is not valid": ("nội dung file không hợp lệ", "ファイルの内容が正しくありません", "文件内容无效"),
+    # settings tab
+    "Language": ("Ngôn ngữ", "言語", "语言"),
+    "Displays": ("Màn hình", "ディスプレイ", "显示器"),
+    "Edit details…": ("Sửa thông tin…", "情報を編集…", "编辑信息…"),
+    "Saving and restoring": ("Lưu và khôi phục", "保存と復元", "保存与还原"),
+    "Every change is saved at once. The colors stay after you close the app or restart the computer.": (
+        "Mỗi lần chỉnh đều được lưu ngay. Tắt app hay khởi động lại máy thì màu vẫn giữ nguyên.",
+        "変更はすぐに保存されます。アプリを閉じても、パソコンを再起動しても色はそのままです。",
+        "每次更改都会立即保存。关闭应用或重启电脑后颜色保持不变。"),
+    "Brightness or contrast below 10% must be confirmed within 15 seconds, so a dark screen cannot trap you.": (
+        "Độ sáng hoặc tương phản dưới 10% cần bạn xác nhận trong 15 giây, để không bị kẹt ở màn quá tối.",
+        "明るさやコントラストを 10% 未満にしたときは、画面が見えなくなるのを防ぐため 15 秒以内に確認が必要です。",
+        "亮度或对比度低于 10% 时需在 15 秒内确认，以免屏幕过暗而无法操作。"),
+    "While the app is open, Ctrl+Alt+Shift+R brings back the original colors if you cannot see clearly. "
+    "When it is closed, run restore.bat in the app's folder.": (
+        "Khi app đang mở, nhấn Ctrl+Alt+Shift+R để về màu gốc nếu không nhìn rõ. "
+        "Khi app đã tắt, chạy restore.bat trong thư mục của app.",
+        "画面が見づらいときは、アプリを開いた状態で Ctrl+Alt+Shift+R を押すと元の色に戻ります。"
+        "閉じているときは、アプリのフォルダーにある restore.bat を実行してください。",
+        "看不清时，在应用打开的情况下按 Ctrl+Alt+Shift+R 可恢复原始颜色。应用关闭时，请运行应用文件夹中的 restore.bat。"),
+    "Another app is using Ctrl+Alt+Shift+R. Use the Restore button or run restore.bat instead.": (
+        "Phím tắt Ctrl+Alt+Shift+R đang bị ứng dụng khác dùng. Hãy dùng nút Khôi phục màu gốc hoặc chạy restore.bat.",
+        "Ctrl+Alt+Shift+R は他のアプリが使用中です。復元ボタンか restore.bat を使ってください。",
+        "Ctrl+Alt+Shift+R 已被其他应用占用。请使用还原按钮或运行 restore.bat。"),
+    "About": ("Giới thiệu", "このアプリについて", "关于"),
+    "{app}, version 1. Made by {author}.": (
+        "{app}, bản 1. Tác giả: {author}.", "{app} バージョン 1。作者：{author}。", "{app}，版本 1。作者：{author}。"),
+    # display details
+    "Display details (optional)": ("Thông tin màn (không bắt buộc)", "画面の情報（任意）", "显示器信息（可选）"),
+    "Identifier": ("Mã nhận dạng", "識別子", "标识符"),
+    "Maker, year": ("Hãng, năm sản xuất", "メーカー、製造年", "厂商、生产年份"),
+    "Display name": ("Tên hiển thị", "表示名", "显示名称"),
+    "Panel (IPS, VA, OLED…)": ("Tấm nền (IPS, VA, OLED…)", "パネル（IPS、VA、OLED…）", "面板（IPS、VA、OLED…）"),
+    "Size (inches)": ("Kích thước (inch)", "サイズ（インチ）", "尺寸（英寸）"),
+    "Peak brightness (nits)": ("Độ sáng tối đa (nits)", "最大輝度（nit）", "最大亮度（尼特）"),
+    "Color gamut (such as 99% sRGB)": ("Dải màu (ví dụ 99% sRGB)", "色域（例：sRGB 99%）", "色域（如 99% sRGB）"),
+    "Color temperature (K)": ("Nhiệt độ màu (K)", "色温度（K）", "色温（K）"),
+    "Laptop panel": ("Màn laptop", "ノートPCの画面", "笔记本屏幕"),
+    "Other port": ("Cổng khác", "その他の端子", "其他接口"),
+    # footer and messages
+    "Looking for displays…": ("Đang tìm màn hình…", "画面を探しています…", "正在查找显示器…"),
+    "Keep this level": ("Giữ mức này", "この設定を保つ", "保留此设置"),
+    "Undo": ("Hoàn tác", "元に戻す", "撤销"),
+    "Restore original colors": ("Khôi phục màu gốc", "元の色に戻す", "恢复原始颜色"),
+    "Turn saved colors back on": ("Bật lại màu đã lưu", "保存した色を再び適用", "重新启用已保存的颜色"),
+    "Goes back in {seconds} seconds": (
+        "Tự hoàn tác sau {seconds} giây", "{seconds} 秒後に元に戻ります", "{seconds} 秒后自动撤销"),
+    "Note: {text}": ("Lưu ý: {text}", "注意：{text}", "注意：{text}"),
+    "Saved. The colors stay after you close the app or restart the computer.": (
+        "Đã lưu. Màu được giữ cả khi tắt app và khởi động lại máy.",
+        "保存しました。アプリを閉じても再起動しても色はそのままです。", "已保存。关闭应用或重启电脑后颜色保持不变。"),
+    "This is very dark. Can you still see well?": (
+        "Mức này rất tối. Bạn vẫn nhìn rõ chứ?", "とても暗い設定です。見えていますか？", "当前非常暗。您还能看清吗？"),
+    "The displays show their original colors.": (
+        "Đang dùng màu gốc của màn.", "元の色で表示しています。", "正在使用显示器的原始颜色。"),
+    "Not confirmed, so the earlier colors are back.": (
+        "Không có xác nhận nên đã quay lại màu trước đó.", "確認がなかったため、前の色に戻しました。", "未确认，已恢复之前的颜色。"),
+    "The settings could not be saved: {reason}": (
+        "Không lưu được thiết lập: {reason}", "設定を保存できませんでした：{reason}", "无法保存设置：{reason}"),
+    "Error while changing colors: {reason}": (
+        "Lỗi khi chỉnh màu: {reason}", "色の変更中にエラーが発生しました：{reason}", "更改颜色时出错：{reason}"),
+    "The backup of the original colors is damaged. Restoring will use the Windows standard curve; "
+    "brightness and contrast may need the monitor's own buttons.": (
+        "File sao lưu màu gốc bị hỏng. Khôi phục sẽ dùng bảng màu chuẩn của Windows; "
+        "độ sáng và tương phản có thể phải chỉnh lại trên thân màn.",
+        "元の色のバックアップが壊れています。復元には Windows の標準カーブを使います。"
+        "明るさとコントラストは画面本体のボタンで調整が必要な場合があります。",
+        "原始颜色的备份已损坏。还原时将使用 Windows 标准曲线；亮度和对比度可能需要用显示器按键调整。"),
+    "Another program (Night Light, f.lux, a game…) keeps changing the colors. "
+    "Turn it off and adjust again; this app has stopped reapplying for now.": (
+        "Phần mềm khác (Night Light, f.lux, game…) liên tục đổi màu. "
+        "Hãy tắt nó rồi chỉnh lại; ứng dụng tạm ngừng áp dụng lại.",
+        "他のプログラム（夜間モード、f.lux、ゲームなど）が色を変え続けています。"
+        "それをオフにしてから調整し直してください。再適用は一時停止しています。",
+        "其他程序（夜间模式、f.lux、游戏等）不断更改颜色。请将其关闭后重新调整；本应用已暂停重新应用。"),
+    "{display}: {problem}": ("{display}: {problem}", "{display}：{problem}", "{display}：{problem}"),
+    "Windows did not accept the color profile": (
+        "Windows không nhận profile màu", "Windows がカラープロファイルを受け付けませんでした", "Windows 未接受颜色配置文件"),
+    "Windows refused this color, choose a milder one": (
+        "Windows từ chối mức màu này, hãy chọn mức nhẹ hơn", "Windows がこの色を拒否しました。控えめな値にしてください",
+        "Windows 拒绝了此颜色，请选择更温和的设置"),
+    "the monitor ignored the brightness command": (
+        "màn không nhận lệnh độ sáng", "明るさの指示に画面が応答しませんでした", "显示器未响应亮度命令"),
+    "the monitor ignored the contrast command": (
+        "màn không nhận lệnh tương phản", "コントラストの指示に画面が応答しませんでした", "显示器未响应对比度命令"),
+    "the color profile is still installed": (
+        "chưa gỡ được profile màu", "カラープロファイルを削除できませんでした", "颜色配置文件未能移除"),
+    "the color curve is not back yet": (
+        "chưa trả được bảng gamma", "ガンマを元に戻せませんでした", "伽马曲线未能恢复"),
+    "brightness or contrast is not back yet": (
+        "chưa trả được độ sáng hoặc tương phản", "明るさかコントラストを元に戻せませんでした", "亮度或对比度未能恢复"),
+    "The backup of the original colors could not be read: {reason}. Try again later; nothing was changed.": (
+        "Không đọc được bản sao lưu màu gốc: {reason}. Hãy thử mở lại sau; ứng dụng chưa thay đổi gì.",
+        "元の色のバックアップを読み込めませんでした：{reason}。後でもう一度お試しください。何も変更していません。",
+        "无法读取原始颜色的备份：{reason}。请稍后重试；未做任何更改。"),
+    "Done.": ("Xong.", "完了しました。", "完成。"),
+    "Yes": ("Có", "はい", "是"),
+    "No": ("Không", "いいえ", "否"),
+    "OK": ("OK", "OK", "确定"),
+    "Save": ("Lưu", "保存", "保存"),
+    "Cancel": ("Hủy", "キャンセル", "取消"),
+}
