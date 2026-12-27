@@ -94,3 +94,7 @@ The tests use fake displays and do not change your colors. The scripts in `tools
 ## Credits
 
 Made by [Golthan](https://github.com/golthan).
+
+## License
+
+[MIT](LICENSE). You may use, change and share ScreenTune, as long as you keep the copyright notice.

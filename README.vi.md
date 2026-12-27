@@ -95,3 +95,7 @@ Bộ test dùng màn hình giả nên không đổi màu máy bạn. Các script
 ## Tác giả
 
 Làm bởi [Golthan](https://github.com/golthan).
+
+## Giấy phép
+
+[MIT](LICENSE). Bạn được dùng, sửa và chia sẻ ScreenTune, miễn là giữ nguyên dòng ghi bản quyền.
