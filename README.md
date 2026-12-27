@@ -15,15 +15,21 @@
 - **Safe.** Undo, a button and a hotkey that restore the original colors, and a 15-second check for very dark settings.
 - **4 languages.** English, Vietnamese, Japanese and Simplified Chinese.
 
-ScreenTune collects no data and needs no account. It only goes online the first time you run it, to download the parts it needs.
+ScreenTune collects no data and needs no account. The downloaded app never goes online.
 
 ## Install
 
-You need Windows 10 (version 2004 or newer) or Windows 11, and [Python 3.10 or newer](https://www.python.org/downloads/). Tick **Add python.exe to PATH** when you install Python.
+You need 64-bit Windows 10 (version 2004 or newer) or Windows 11.
 
-1. On this page, click **Code**, then **Download ZIP**, and unzip it to a folder you will keep.
-2. Double-click `run.bat`. The first start downloads about 80 MB.
-3. Optional: double-click `shortcut.bat` to put ScreenTune on the desktop and in the Start menu.
+1. Download `ScreenTune-1.0.0-windows.zip` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+2. Unzip it to a folder you will keep.
+3. Open `ScreenTune.exe`. Right-click it to pin it to the Start menu.
+
+The app is not signed yet, so Windows may show "Windows protected your PC" with an unknown publisher. Only download ScreenTune from this page. You can compare the file with the SHA-256 on the Releases page:
+
+```powershell
+Get-FileHash ScreenTune-1.0.0-windows.zip
+```
 
 ## How to use
 
@@ -83,7 +89,13 @@ Good to know:
 
 ## For developers
 
-Python and PySide6, with direct Windows calls through `ctypes`. After the first `run.bat`:
+Python and PySide6, with direct Windows calls through `ctypes`. You need [Python 3.10 or newer](https://www.python.org/downloads/).
+
+- `run.bat` starts the app from the source. The first start downloads about 80 MB.
+- `shortcut.bat` puts that version on the desktop and in the Start menu.
+- `build.bat` makes the zip file for a release.
+
+To run the tests:
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests
@@ -97,4 +109,4 @@ Made by [Golthan](https://github.com/golthan).
 
 ## License
 
-[MIT](LICENSE). You may use, change and share ScreenTune, as long as you keep the copyright notice.
+[MIT](LICENSE). You may use, change and share ScreenTune, as long as you keep the copyright notice. The Windows download also contains Qt and PySide6 under the LGPL version 3; see its `licenses` folder.

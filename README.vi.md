@@ -15,15 +15,21 @@
 - **An toàn.** Có hoàn tác, nút và phím tắt để về màu gốc, và bước xác nhận 15 giây khi chỉnh quá tối.
 - **4 ngôn ngữ.** Anh, Việt, Nhật và Trung giản thể.
 
-ScreenTune không thu thập dữ liệu và không cần tài khoản. App chỉ dùng mạng trong lần chạy đầu tiên, để tải các phần cần thiết.
+ScreenTune không thu thập dữ liệu và không cần tài khoản. Bản tải về không kết nối mạng.
 
 ## Cài đặt
 
-Bạn cần Windows 10 (bản 2004 trở lên) hoặc Windows 11, và [Python 3.10 trở lên](https://www.python.org/downloads/). Khi cài Python, nhớ tích **Add python.exe to PATH**.
+Bạn cần Windows 10 64-bit (bản 2004 trở lên) hoặc Windows 11.
 
-1. Trên trang này, bấm **Code**, chọn **Download ZIP**, rồi giải nén vào một thư mục bạn sẽ giữ lâu dài.
-2. Bấm đúp `run.bat`. Lần đầu app tải khoảng 80 MB.
-3. Không bắt buộc: bấm đúp `shortcut.bat` để đưa ScreenTune ra màn hình nền và menu Start.
+1. Tải `ScreenTune-1.0.0-windows.zip` ở [trang Releases](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+2. Giải nén vào một thư mục bạn sẽ giữ lâu dài.
+3. Mở `ScreenTune.exe`. Bấm chuột phải vào file để ghim app vào menu Start.
+
+App chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC" và ghi không rõ nhà phát hành. Chỉ tải ScreenTune từ trang này. Bạn có thể so file với mã SHA-256 ghi ở trang Releases:
+
+```powershell
+Get-FileHash ScreenTune-1.0.0-windows.zip
+```
 
 ## Hướng dẫn sử dụng
 
@@ -84,7 +90,13 @@ Cần biết:
 
 ## Dành cho lập trình viên
 
-App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Sau lần chạy `run.bat` đầu tiên:
+App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Bạn cần [Python 3.10 trở lên](https://www.python.org/downloads/).
+
+- `run.bat` mở app từ mã nguồn. Lần đầu tải khoảng 80 MB.
+- `shortcut.bat` đưa bản này ra màn hình nền và menu Start.
+- `build.bat` tạo file zip để phát hành.
+
+Để chạy test:
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests
@@ -98,4 +110,4 @@ Làm bởi [Golthan](https://github.com/golthan).
 
 ## Giấy phép
 
-[MIT](LICENSE). Bạn được dùng, sửa và chia sẻ ScreenTune, miễn là giữ nguyên dòng ghi bản quyền.
+[MIT](LICENSE). Bạn được dùng, sửa và chia sẻ ScreenTune, miễn là giữ nguyên dòng ghi bản quyền. Bản tải về cho Windows có kèm Qt và PySide6 theo giấy phép LGPL phiên bản 3; xem thư mục `licenses` trong đó.

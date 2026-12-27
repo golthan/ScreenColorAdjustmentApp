@@ -46,6 +46,8 @@ class WindowsEvents(QAbstractNativeEventFilter):
 
 
 def login_command():
+    if getattr(sys, "frozen", False):  # the packaged app is one program, without a separate Python
+        return f'"{sys.executable}" --apply'
     python = Path(sys.executable).with_name("pythonw.exe")
     return f'"{python}" "{Path(__file__).resolve()}" --apply'
 
