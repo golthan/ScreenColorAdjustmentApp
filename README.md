@@ -21,15 +21,17 @@ ScreenTune collects no data and needs no account. The downloaded app never goes 
 
 You need 64-bit Windows 10 (version 2004 or newer) or Windows 11.
 
-1. Download `ScreenTune-1.0.0-windows.zip` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
-2. Unzip it to a folder you will keep.
-3. Open `ScreenTune.exe`.
-4. Optional: on the **Settings** tab, under **Shortcuts**, tick **Desktop** or **Start menu** to open the app from there.
+1. Download `ScreenTune-1.0.0-setup.exe` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+2. Open it, choose whether you want a Start menu and a desktop shortcut, then click **Install**. It needs no administrator rights.
+
+You can change the shortcuts later on the **Settings** tab.
+
+Prefer not to install? Download `ScreenTune-1.0.0-windows.zip`, unzip it to a folder you will keep and open `ScreenTune.exe`.
 
 The app is not signed yet, so Windows may show "Windows protected your PC" with an unknown publisher. Only download ScreenTune from this page. You can compare the file with the SHA-256 on the Releases page:
 
 ```powershell
-Get-FileHash ScreenTune-1.0.0-windows.zip
+Get-FileHash ScreenTune-1.0.0-setup.exe
 ```
 
 ## How to use
@@ -49,9 +51,13 @@ Close the app whenever you like. The colors stay.
 
 - Click **Restore original colors**, or
 - press **Ctrl+Alt+Shift+R** while the app is open, or
-- run `restore.bat` when the app is closed.
+- run `restore.bat` in the ScreenTune folder when the app is closed.
 
-To uninstall, restore the original colors and untick the shortcuts first, then delete the ScreenTune folder. Your settings are in `%APPDATA%\SceenColorAdjustmentApp`; delete that folder too if you do not need them.
+### Uninstall
+
+Close ScreenTune, then remove it under **Settings → Apps → Installed apps** in Windows. This also brings back the original colors. If you used the zip file, restore the original colors and untick the shortcuts, then delete the folder.
+
+Your settings and profiles stay in `%APPDATA%\SceenColorAdjustmentApp`; delete that folder too if you do not need them.
 
 ## Presets
 
@@ -94,7 +100,7 @@ Good to know:
 Python and PySide6, with direct Windows calls through `ctypes`. You need [Python 3.10 or newer](https://www.python.org/downloads/).
 
 - `run.bat` starts the app from the source. The first start downloads about 80 MB.
-- `build.bat` makes the zip file for a release.
+- `build.bat` makes the setup program and the zip file for a release. It needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 To run the tests:
 

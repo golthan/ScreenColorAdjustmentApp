@@ -1,4 +1,5 @@
-"""Start the app.  --restore: put the original colours back.  --apply: put the saved colours on.  Both then exit."""
+"""Start the app.  --restore: put the original colours back.  --apply: put the saved colours on.
+--uninstall: --restore, and remove the shortcuts to this copy.  All three then exit."""
 import ctypes
 import os
 import sys
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 import lang
 import look
 import displays as hw
+import shortcuts
 from apply import Applier
 from controller import Controller
 from lang import APP, tr
@@ -98,12 +100,17 @@ def main():
     app.setApplicationName(APP)
     store = Store(FOLDER)
     lang.use(store.option("language"))
-    restoring = "--restore" in sys.argv
+    restoring = "--restore" in sys.argv or "--uninstall" in sys.argv
+    if "--uninstall" in sys.argv:
+        for place in shortcuts.PLACES:
+            if shortcuts.exists(place):
+                shortcuts.switch(place, False)
     if tell_running_app(b"restore" if restoring else b"show"):
         return 0
     if restoring or "--apply" in sys.argv:
         return run_once(restoring)
 
+    ctypes.windll.kernel32.CreateMutexW(None, False, "Golthan.ScreenTune")  # setup asks to close the app while this exists
     if not getattr(sys, "frozen", False):
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Golthan.ScreenTune")  # taskbar: our icon, not Python's
     app.setWindowIcon(QIcon(look.ICON))

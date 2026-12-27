@@ -1,6 +1,8 @@
-"""Package the app as a zip file with ScreenTune.exe. Run through build.bat."""
+"""Package the app as a setup program and as a zip file. Run through build.bat."""
 import hashlib
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from importlib import metadata
@@ -12,6 +14,12 @@ VERSION = "1.0.0"
 ROOT = Path(__file__).parents[1]
 DIST = ROOT / "dist"
 sys.path.insert(0, str(ROOT / "app"))
+
+places = [Path(os.environ[v], *sub, "Inno Setup 6", "ISCC.exe") for v, sub in
+          (("LOCALAPPDATA", ["Programs"]), ("ProgramFiles(x86)", []), ("ProgramFiles", []))]
+inno = next((p for p in places if p.exists()), None)
+if not inno:
+    sys.exit("Inno Setup 6 is needed: winget install JRSoftware.InnoSetup")
 
 # Parts that come along but that this app never uses, or that every Windows 10 already has.
 MODULES = ("ssl", "_ssl", "_hashlib", "bz2", "_bz2", "lzma", "_lzma", "_decimal", "multiprocessing", "pyexpat")
@@ -60,6 +68,7 @@ with tempfile.TemporaryDirectory() as work:
         shutil.copy(ROOT / "licenses" / name, notices / name)
 
     archive = Path(shutil.make_archive(str(DIST / f"ScreenTune-{VERSION}-windows"), "zip", out, "ScreenTune"))
+    subprocess.run([inno, "/Qp", f"/DVersion={VERSION}", f"/DSource={app}", f"/O{DIST}", ROOT / "tools" / "setup.iss"], check=True)
 ready = DIST / "ScreenTune"  # the same app, unzipped, to open from here
 try:
     if ready.exists():
@@ -68,5 +77,5 @@ try:
     shutil.unpack_archive(archive, DIST)
 except PermissionError:
     sys.exit("dist\\ScreenTune is still the old version: close ScreenTune and run build.bat again.")
-print(archive.name, f"{archive.stat().st_size / 1e6:.1f} MB")
-print("SHA-256", hashlib.sha256(archive.read_bytes()).hexdigest())
+for f in (DIST / f"ScreenTune-{VERSION}-setup.exe", archive):
+    print(f.name, f"{f.stat().st_size / 1e6:.1f} MB, SHA-256", hashlib.sha256(f.read_bytes()).hexdigest())

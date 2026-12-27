@@ -21,15 +21,17 @@ ScreenTune không thu thập dữ liệu và không cần tài khoản. Bản t�
 
 Bạn cần Windows 10 64-bit (bản 2004 trở lên) hoặc Windows 11.
 
-1. Tải `ScreenTune-1.0.0-windows.zip` ở [trang Releases](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
-2. Giải nén vào một thư mục bạn sẽ giữ lâu dài.
-3. Mở `ScreenTune.exe`.
-4. Không bắt buộc: ở tab **Settings** (Cài đặt), mục **Shortcuts** (Lối tắt), tích **Desktop** hoặc **Start menu** để mở app từ đó.
+1. Tải `ScreenTune-1.0.0-setup.exe` ở [trang Releases](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+2. Mở file, chọn có tạo lối tắt ở menu Start và màn hình nền hay không, rồi bấm **Install**. Không cần quyền quản trị.
+
+Bạn có thể đổi lối tắt sau ở tab **Settings** (Cài đặt).
+
+Không muốn cài? Tải `ScreenTune-1.0.0-windows.zip`, giải nén vào một thư mục bạn sẽ giữ lâu dài rồi mở `ScreenTune.exe`.
 
 App chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC" và ghi không rõ nhà phát hành. Chỉ tải ScreenTune từ trang này. Bạn có thể so file với mã SHA-256 ghi ở trang Releases:
 
 ```powershell
-Get-FileHash ScreenTune-1.0.0-windows.zip
+Get-FileHash ScreenTune-1.0.0-setup.exe
 ```
 
 ## Hướng dẫn sử dụng
@@ -50,9 +52,13 @@ Bạn có thể đóng app bất cứ lúc nào, màu vẫn giữ nguyên.
 
 - Bấm **Khôi phục màu gốc**, hoặc
 - nhấn **Ctrl+Alt+Shift+R** khi app đang mở, hoặc
-- chạy `restore.bat` khi app đã đóng.
+- chạy `restore.bat` trong thư mục ScreenTune khi app đã đóng.
 
-Muốn gỡ app, hãy khôi phục màu gốc và bỏ tích các lối tắt trước, rồi xóa thư mục ScreenTune. Thiết lập của bạn nằm ở `%APPDATA%\SceenColorAdjustmentApp`; nếu không cần nữa thì xóa luôn thư mục đó.
+### Gỡ app
+
+Đóng ScreenTune, rồi gỡ trong **Settings → Apps → Installed apps** của Windows. Màu gốc cũng được trả lại. Nếu dùng bản zip, hãy khôi phục màu gốc và bỏ tích các lối tắt, rồi xóa thư mục.
+
+Thiết lập và profile vẫn nằm ở `%APPDATA%\SceenColorAdjustmentApp`; nếu không cần nữa thì xóa luôn thư mục đó.
 
 ## Mẫu có sẵn
 
@@ -95,7 +101,7 @@ Cần biết:
 App viết bằng Python và PySide6, gọi thẳng Windows qua `ctypes`. Bạn cần [Python 3.10 trở lên](https://www.python.org/downloads/).
 
 - `run.bat` mở app từ mã nguồn. Lần đầu tải khoảng 80 MB.
-- `build.bat` tạo file zip để phát hành.
+- `build.bat` tạo bộ cài và file zip để phát hành. Cần có [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 Để chạy test:
 
