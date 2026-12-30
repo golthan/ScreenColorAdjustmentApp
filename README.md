@@ -9,6 +9,8 @@
 
 - **10 presets.** One click for work, reading, movies, games and more.
 - **Adjust each display.** Brightness, contrast, gamma, color temperature, red, green, blue, saturation and hue.
+- **Adjust by feel.** Say what you see, such as "too dark" or "has a blue tint". ScreenTune changes the right settings in small steps and tells you why.
+- **Colors inside the monitor.** Where your monitor allows it, ScreenTune changes the monitor's own settings, so you do not have to use its buttons. The rest goes through Windows.
 - **Colors stay.** Every change is saved at once. On supported graphics cards the app does not need to run in the background or start with Windows.
 - **Match by photo.** Take one phone photo of all your displays, and ScreenTune makes them look alike.
 - **Displays that follow.** Adjust one display and the others change with it.
@@ -22,27 +24,28 @@ ScreenTune collects no data and needs no account. The downloaded app never goes 
 
 You need 64-bit Windows 10 (version 2004 or newer) or Windows 11.
 
-1. Download `ScreenTune-1.1.0-setup.exe` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
+1. Download `ScreenTune-1.2.0-setup.exe` from the [Releases page](https://github.com/golthan/ScreenColorAdjustmentApp/releases/latest).
 2. Open it, choose whether you want a Start menu and a desktop shortcut, then click **Install**. It needs no administrator rights.
 
 You can change the shortcuts later on the **Settings** tab.
 
-Prefer not to install? Download `ScreenTune-1.1.0-windows.zip`, unzip it to a folder you will keep and open `ScreenTune.exe`.
+Prefer not to install? Download `ScreenTune-1.2.0-windows.zip`, unzip it to a folder you will keep and open `ScreenTune.exe`.
 
 The app is not signed yet, so Windows may show "Windows protected your PC" with an unknown publisher. Only download ScreenTune from this page. You can compare the file with the SHA-256 on the Releases page:
 
 ```powershell
-Get-FileHash ScreenTune-1.1.0-setup.exe
+Get-FileHash ScreenTune-1.2.0-setup.exe
 ```
 
 ## How to use
 
 1. **Pick a preset** on the **Color** tab. To change only one display, untick **Use presets on all displays**.
 2. **Fine-tune.** Choose a display from the list and drag the sliders. The test strip at the bottom helps you judge: you should see all 5 dark patches and all 5 light patches.
-3. **Match the other displays.** Choose the display you like and click **Match colors**. Contrast is not copied, because every monitor has its own scale. Tick **Other displays follow this one** to keep them together from then on.
-4. **Save a profile.** On the **Profiles** tab, click **Save current colors…**. Double-click a profile to use it again.
-5. **Share a profile.** Choose it and click **Copy code**, then send the code, for example `ST1-DHQ5-ZZAP-CQ40-BYHK`. The other person clicks **Paste code…**. The code holds only colors, nothing about your PC, and leaves out contrast.
-6. **Change the language** on the **Settings** tab.
+3. **Or adjust by feel.** On the **By feel** tab, click what is wrong or what you would like. If you went too far, click the opposite: the steps get smaller until it fits.
+4. **Match the other displays.** Choose the display you like and click **Match colors**. Contrast is not copied, because every monitor has its own scale. Tick **Other displays follow this one** to keep them together from then on.
+5. **Save a profile.** On the **Profiles** tab, click **Save current colors…**. Double-click a profile to use it again.
+6. **Share a profile.** Choose it and click **Copy code**, then send the code, for example `ST1-DHQ5-ZZAP-CQ40-BYHK`. The other person clicks **Paste code…**. The code holds only colors, nothing about your PC, and leaves out contrast.
+7. **Change the language** on the **Settings** tab.
 
 Close the app whenever you like. The colors stay.
 
@@ -100,12 +103,15 @@ ScreenTune asks Windows what each display supports. Controls that cannot work ar
 | Color temperature, gamma, red, green, blue | Almost any PC |
 | Saturation and hue | NVIDIA GTX 10 series, AMD RX 400/500, Intel 10th gen (Ice Lake) or newer |
 | Brightness and contrast on a monitor | DDC/CI turned on in the monitor's own menu |
+| Red, green, blue, saturation and hue inside the monitor | DDC/CI, and a monitor that offers them to the PC. Otherwise Windows does it |
 | Brightness on a laptop screen | Works through Windows |
 
 Good to know:
 
 - Tested on one PC so far: Windows 11, an RTX 3060 and two monitors. Laptops and other graphics cards are not tested yet.
 - Without saturation and hue support, Windows forgets the colors when you sign out. ScreenTune then adds a small step that sets them again when you sign in.
+- To see what your monitor offers, click **Check the monitors** on the **Settings** tab. A control in the monitor's own menu is not always offered to the PC.
+- If a monitor reacts strangely, untick **Change colors inside the monitor when it allows that** on the **Settings** tab.
 - Turn off HDR, Night Light and f.lux while you use ScreenTune, because they change the same colors.
 - **Match colors** on the **Color** tab copies settings. For two different panels, match them with a photo too.
 - Photos have been tried with one iPhone so far.
