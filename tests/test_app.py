@@ -18,6 +18,7 @@ import numpy as np
 sys.path[:0] = [str(Path(__file__).parents[1] / "app"), str(Path(__file__).parent)]
 import apply as A
 import displays as hw
+import feel
 import lang
 import photo
 import phone
@@ -112,6 +113,164 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(self.hw.real, self.before)
         self.assertEqual(self.hw.installed, set())
         self.assertFalse(x.file.exists())
+
+    INSIDE = {"red": 50, "green": 50, "blue": 48, "saturation": 50, "hue": 50, "preset": 5}
+
+    def test_colours_go_into_the_monitor(self):
+        self.hw.real["a"]["levels"].update(self.INSIDE)
+        before, a, x = json.loads(json.dumps(self.hw.real)), self.hw.display("a"), self.app()
+        s = {**P.NEUTRAL, "red": 80, "blue": 50, "saturation": 120, "hue": 45}
+        self.assertEqual(x.apply([a], {"a": s}), [])
+        got = self.hw.real["a"]
+        self.assertEqual({n: got["levels"][n] for n in self.INSIDE},
+                         {"red": 40, "green": 50, "blue": 24, "saturation": 60, "hue": 100, "preset": 5})
+        self.assertIsNone(got["default"])  # nothing is left for Windows
+        x.apply([a], {"a": {**s, "gamma": 2.0, "saturation": 0}})
+        self.assertEqual((got["levels"]["red"], got["levels"]["saturation"]), (40, 50))
+        self.assertTrue(got["default"])  # gamma and a true gray need Windows
+        x.apply([a], {"a": {**P.NEUTRAL, "temperature": 3400}})
+        self.assertEqual((got["levels"]["red"], got["levels"]["blue"], got["default"]), (50, 25, None))
+        x.use_monitor = False
+        x.apply([a], {"a": s})
+        self.assertEqual((got["levels"], bool(got["default"])), (before["a"]["levels"], True))
+        self.assertEqual(x.restore([a]), [])
+        self.assertEqual(self.hw.real, before)
+
+    def test_backup_of_an_older_version_is_completed_first(self):
+        x = self.app()
+        x.apply([self.a], {"a": STRONG})
+        self.hw.real["a"]["levels"].update(self.INSIDE)  # the new version also reads these
+        x, a = self.app(), self.hw.display("a")
+        x.apply([a], {"a": STRONG}, force=True)
+        self.assertLess(self.hw.real["a"]["levels"]["blue"], 48)
+        self.assertEqual(self.app().restore([a]), [])
+        self.assertEqual(self.hw.real["a"]["levels"], {**self.before["a"]["levels"], **self.INSIDE})
+
+    def locked(self, opens=True, jumps=False):
+        """A monitor that takes gains only in its user preset, where it has other values. jumps: it goes there by itself."""
+        levels, plain = self.hw.real["a"]["levels"], hw.write_level
+        levels.update(self.INSIDE)
+        user = {"red": 45, "green": 47, "blue": 49}
+
+        def write(d, n, v):
+            if self.hw.deaf:
+                return False
+            if jumps and n in user and levels["preset"] != A.USER_PRESET:
+                levels.update(user, preset=A.USER_PRESET)
+            if n == "preset":
+                if not opens:
+                    return False
+                if v == A.USER_PRESET != levels["preset"]:
+                    levels.update(user)
+                elif v != A.USER_PRESET:
+                    user.update({c: levels[c] for c in user})
+                    levels.update({c: self.INSIDE[c] for c in user})
+            elif n in user and levels["preset"] != A.USER_PRESET:
+                return False
+            return plain(d, n, v)
+        return user, mock.patch.object(hw, "write_level", write)
+
+    def test_gains_locked_in_a_factory_preset(self):
+        user, patch = self.locked()
+        before, own = json.loads(json.dumps(self.hw.real)), dict(user)
+        with patch:
+            x, a = self.app(), self.hw.display("a")
+            for s in ({**P.NEUTRAL, "blue": 80}, {**P.NEUTRAL, "blue": 90}):
+                self.assertEqual(x.apply([a], {"a": s}), [])
+            got = self.hw.real["a"]["levels"]
+            self.assertEqual((got["preset"], got["red"], got["blue"]), (A.USER_PRESET, 45, 44))
+            x.apply([a], {"a": P.NEUTRAL})  # nothing to correct: the preset the user had
+            self.assertEqual((got, user), (before["a"]["levels"], own))
+            x.apply([a], {"a": {**P.NEUTRAL, "blue": 80}})
+            self.assertEqual(self.app().restore([a]), [])  # also by another start of the app
+            self.assertEqual((self.hw.real, user), (before, own))
+
+    def test_a_monitor_that_changes_its_preset_by_itself(self):
+        user, patch = self.locked(jumps=True)
+        before, own = json.loads(json.dumps(self.hw.real)), dict(user)
+        with patch:
+            x, a = self.app(), self.hw.display("a")
+            self.assertEqual(x.apply([a], {"a": {**P.NEUTRAL, "blue": 80}}), [])
+            got = self.hw.real["a"]["levels"]
+            self.assertEqual([got[n] for n in ("preset", "red", "green", "blue")], [A.USER_PRESET, 45, 47, 39])
+            self.assertEqual(self.app().restore([a]), [])
+            self.assertEqual((self.hw.real, user), (before, own))
+
+    def test_stopped_or_silent_at_any_moment(self):
+        """Whatever write the app dies at, or the monitor stops answering at, the next start puts all back."""
+        for jumps in (False, True):
+            for silent in (False, True):
+                for at in range(1, 14):
+                    self.hw = FakeHardware("a", "b")
+                    self.tmp = tempfile.TemporaryDirectory()
+                    self.addCleanup(self.tmp.cleanup)
+                    with self.hw.patch():
+                        user, patch = self.locked(jumps=jumps)
+                    before, own, calls = json.loads(json.dumps(self.hw.real)), dict(user), [0]
+                    with self.hw.patch(), patch:
+                        a, plain = self.hw.display("a"), hw.write_level
+
+                        def write(d, n, v):
+                            calls[0] += 1
+                            result = plain(d, n, v)
+                            if calls[0] == at:
+                                if not silent:
+                                    raise KeyboardInterrupt
+                                self.hw.deaf = True
+                            return result
+                        with mock.patch.object(hw, "write_level", write):
+                            try:
+                                x = self.app()
+                                x.apply([a], {"a": {**P.NEUTRAL, "blue": 80, "brightness": 60}})
+                                x.apply([a], {"a": {**P.NEUTRAL, "blue": 70}})
+                                x.apply([a], {"a": P.NEUTRAL})
+                            except KeyboardInterrupt:
+                                pass
+                        self.hw.deaf = False
+                        with self.subTest(jumps=jumps, silent=silent, at=at):
+                            self.assertEqual(self.app().restore([a]), [])
+                            self.assertEqual((self.hw.real, user), (before, own))
+
+    def test_a_reading_that_failed_is_tried_again(self):
+        self.hw.real["a"]["levels"].update(self.INSIDE)
+        x, a, s = self.app(), self.hw.display("a"), {**P.NEUTRAL, "blue": 80}
+        x.apply([a], {"a": s})
+        self.hw.deaf = True
+        x, late = self.app(), self.hw.display("a")
+        late.levels = {}
+        self.assertTrue(x.apply([late], {"a": {**s, "red": 80}}, force=True))
+        self.hw.deaf = False
+        self.assertEqual(x.apply([late], {"a": {**s, "red": 80}}), [])
+        self.assertEqual([self.hw.real["a"]["levels"][c] for c in ("red", "blue")], [40, 38])
+
+    def test_a_damaged_backup_keeps_the_monitor_out_of_it(self):
+        self.hw.real["a"]["levels"].update(self.INSIDE)
+        self.app().apply([self.hw.display("a")], {"a": {**P.NEUTRAL, "red": 80}})
+        self.app().file.write_text("{broken", "utf-8")
+        x, a = self.app(), self.hw.display("a")
+        x.apply([a], {"a": {**P.NEUTRAL, "red": 80}})
+        self.assertEqual((self.hw.real["a"]["levels"]["red"], x.in_monitor(a, "red")), (40, False))
+
+    def test_a_monitor_that_refuses_goes_through_windows(self):
+        _, patch = self.locked(opens=False)
+        with patch:
+            x, a = self.app(), self.hw.display("a")
+            self.assertTrue(x.in_monitor(a, "blue"))
+            self.assertEqual(x.apply([a], {"a": {**P.NEUTRAL, "blue": 80, "saturation": 120}}), [])
+            self.assertFalse(x.in_monitor(a, "blue"))
+            self.assertEqual(self.hw.real["a"]["levels"]["saturation"], 50)
+            self.assertTrue(self.hw.real["a"]["default"])
+
+    def test_a_sleeping_monitor_is_not_corrected_twice(self):
+        self.hw.real["a"]["levels"].update(self.INSIDE)
+        x, a, s = self.app(), self.hw.display("a"), {**P.NEUTRAL, "blue": 80}
+        x.apply([a], {"a": s})
+        self.hw.deaf = True
+        self.assertTrue(x.apply([a], {"a": {**s, "blue": 70}}))
+        self.assertIsNone(self.hw.real["a"]["default"])
+        self.hw.deaf = False
+        self.assertEqual(x.apply([a], {"a": {**s, "blue": 70}}, force=True), [])
+        self.assertEqual(self.hw.real["a"]["levels"]["blue"], 34)
 
     def test_profile_change_on_one_display_does_not_lose_another_ramp(self):
         x = self.app()
@@ -366,6 +525,40 @@ class ControllerTest(unittest.TestCase):
         self.assertIsNone(w.measured)
         self.assertIn("could not be opened", self.read_photo(w, "not a picture"))
 
+    def test_wishes(self):
+        w = self.photo_window("a", "b")
+        w.show_displays()
+        w.wish("dark")  # the light is at 100% already
+        self.assertEqual([self.c.settings(k)["gamma"] for k in "ab"], [2.1, 2.1])
+        self.assertIn("2.2 → 2.1", w.feel_result.text())
+        w.wish("glaring")
+        self.assertEqual(self.c.settings("a")["brightness"], 95)  # turned back: half a step
+        w.feel_target.setCurrentIndex(w.feel_target.findData("b"))
+        w.wish("blue")
+        self.assertEqual([self.c.settings(k)["blue"] for k in "ab"], [100, 96])
+        self.c.undo()  # one click is one step, however fast
+        self.assertEqual(self.c.settings("b")["blue"], 100)
+        self.assertEqual(self.c.settings("b")["brightness"], 95)
+        self.settle(self.c)
+        self.c.close()
+
+    def test_where_colours_change(self):
+        self.hw.real["a"]["levels"].update(red=50, green=50, blue=50, preset=5)
+        c = self.start()
+        a, b = c.displays
+        b.mhc2_ok = False
+        self.assertEqual([c.where(a, n) for n in ("brightness", "blue", "temperature", "saturation", "gamma")],
+                         ["monitor", "monitor", "monitor", "windows", "windows"])
+        self.assertEqual([c.where(b, n) for n in ("blue", "hue")], ["windows", None])
+        c.change({"a": {**P.NEUTRAL, "blue": 80}})
+        self.settle(c)
+        self.assertEqual(self.level("a", "blue"), 40)
+        c.use_monitor(False)
+        self.settle(c)
+        self.assertEqual((self.level("a", "blue"), c.where(a, "blue")), (50, "windows"))
+        c.close()
+        self.c.close()
+
     def level(self, key, name="brightness"):
         return self.hw.real[key]["levels"][name]
 
@@ -540,6 +733,42 @@ class ColourTest(unittest.TestCase):
                 ch = r[c * 256:c * 256 + 256]
                 self.assertEqual(ch, sorted(ch))
                 self.assertGreaterEqual(ch[255], 32768, p["name"])  # measured: below half is refused
+
+
+class FeelTest(unittest.TestCase):
+    ALL = {n for n in P.LIMITS}
+
+    def test_every_wish_moves_the_right_way_and_ends(self):
+        for wish, (axis, sign) in feel.WISHES.items():
+            s = {**P.NEUTRAL, "brightness": 70, "red": 95, "blue": 95}
+            first, why = feel.change(wish, s, feel.STEPS[axis][0], self.ALL)
+            self.assertTrue(first and why, wish)
+            for _ in range(40):
+                changes, why = feel.change(wish, s, feel.STEPS[axis][0], self.ALL)
+                self.assertTrue(why)
+                s.update(changes)
+                self.assertEqual(P.check_settings(s), s, wish)
+            self.assertEqual(changes, {}, wish)  # it stops at a limit that still looks good
+            self.assertTrue(feel.change(wish, P.NEUTRAL, 10, set())[1])
+
+    def test_tints(self):
+        def after(wish, **s):
+            s = {**P.NEUTRAL, **s}
+            return {**s, **feel.change(wish, s, 4, self.ALL)[0]}
+        self.assertEqual([after("yellow")[c] for c in ("red", "green", "blue")], [96, 96, 100])
+        self.assertEqual([after("yellow", blue=90)[c] for c in ("red", "green", "blue")], [100, 100, 94])
+        warm = after("yellow", temperature=4200)  # the preset is yellow on purpose; the panel is not to blame
+        self.assertEqual((warm["blue"], warm["temperature"] > 4200), (100, True))
+
+    def test_steps_close_in(self):
+        f = feel.Feel()
+        self.assertEqual([f.step(w, None) for w in ("blue", "blue", "yellow", "yellow", "blue", "yellow", "blue")],
+                         [4, 4, 2, 2, 1, 1, 1])
+        self.assertEqual(f.step("blue", "b"), 4)
+
+    def test_never_the_wrong_way_from_beyond_a_limit(self):
+        for wish, s in (("cooler", {"temperature": 10000}), ("faded", {"gamma": 2.8})):
+            self.assertEqual(feel.change(wish, {**P.NEUTRAL, **s}, feel.STEPS[feel.WISHES[wish][0]][0], self.ALL)[0], {})
 
 
 class LanguageTest(unittest.TestCase):

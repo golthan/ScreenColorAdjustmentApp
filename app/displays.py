@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 u32, g32 = C.WinDLL("user32"), C.WinDLL("gdi32")
-mscms, dxva2 = C.WinDLL("mscms"), C.WinDLL("dxva2")
+mscms, dxva2 = C.WinDLL("mscms"), C.WinDLL("dxva2", use_last_error=True)
 k32 = C.WinDLL("kernel32")
 k32.LocalFree.argtypes = [C.c_void_p]
 
@@ -17,7 +17,13 @@ Ramp = W.WORD * 768  # R, G, B x 256
 SCOPE_SYSTEM, SCOPE_USER = 0, 1
 CPST_SDR = 7
 CLASS_MONITOR = 0x6D6E7472  # 'mntr'
-VCP = {"brightness": 0x10, "contrast": 0x12}
+VCP = {"brightness": 0x10, "contrast": 0x12, "red": 0x16, "green": 0x18, "blue": 0x1A, "saturation": 0x8A, "hue": 0x90,
+       "preset": 0x14}  # preset last: it goes back after the values that belong to it
+VCP_MORE = {0x72: "gamma", 0x0C: "temperature", 0x59: "red saturation", 0x5A: "yellow saturation",
+            0x5B: "green saturation", 0x5C: "cyan saturation", 0x5D: "blue saturation", 0x5E: "magenta saturation",
+            0x9B: "red hue", 0x9C: "yellow hue", 0x9D: "green hue", 0x9E: "cyan hue", 0x9F: "blue hue",
+            0xA0: "magenta hue", 0xDC: "picture mode", 0xDF: "version"}
+NOT_OFFERED = 0xC0262584  # the monitor answered that it does not have this control
 CONNECTORS = {0: "VGA", 4: "DVI", 5: "HDMI", 10: "DisplayPort", 11: "Laptop panel", 0x80000000: "Laptop panel"}
 INTERNAL = (6, 11, 13, 0x80000000)
 COLOR_DIR = Path(os.environ["SystemRoot"], "System32", "spool", "drivers", "color")
@@ -101,6 +107,8 @@ dxva2.DestroyPhysicalMonitor.argtypes = [W.HANDLE]
 dxva2.GetVCPFeatureAndVCPFeatureReply.argtypes = [
     W.HANDLE, W.BYTE, C.c_void_p, C.POINTER(W.DWORD), C.POINTER(W.DWORD)]
 dxva2.SetVCPFeature.argtypes = [W.HANDLE, W.BYTE, W.DWORD]
+dxva2.GetCapabilitiesStringLength.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]
+dxva2.CapabilitiesRequestAndCapabilitiesReply.argtypes = [W.HANDLE, C.c_char_p, W.DWORD]
 mscms.ColorProfileGetDeviceCapabilities.argtypes = [C.c_int, LUID, W.UINT, C.c_int, C.c_void_p]
 mscms.ColorProfileGetDisplayDefault.argtypes = [
     C.c_int, LUID, W.UINT, C.c_int, C.c_int, C.POINTER(C.c_void_p)]
@@ -281,7 +289,7 @@ def write_ramp(d, values):
     return _with_dc(d.gdi, g32.SetDeviceGammaRamp, Ramp(*values))
 
 
-# --- brightness and contrast inside the monitor -------------------------------
+# --- controls inside the monitor -------------------------------
 
 def _ddc(d, action):
     n = W.DWORD()
@@ -302,6 +310,8 @@ def _get_vcp(handle, code):
     for _ in range(6):  # measured: a monitor can miss several requests in a row now and then
         if dxva2.GetVCPFeatureAndVCPFeatureReply(handle, code, None, C.byref(cur), C.byref(top)):
             return [cur.value, top.value] if top.value else None
+        if C.get_last_error() & 0xFFFFFFFF == NOT_OFFERED:
+            return None
         time.sleep(0.1)
     return None
 
@@ -338,6 +348,21 @@ def write_level(d, name, raw):
                 return True
         return False
     return bool(_ddc(d, action))
+
+
+def check(d):
+    """Everything a monitor says about its own controls. Only reads. None when it does not answer."""
+    def ask(h):
+        said, n = "", W.DWORD()
+        for _ in range(3):
+            if dxva2.GetCapabilitiesStringLength(h, C.byref(n)) and n.value:
+                text = C.create_string_buffer(n.value)
+                if dxva2.CapabilitiesRequestAndCapabilitiesReply(h, text, n):
+                    said = text.value.decode("latin1")
+                    break
+            time.sleep(.1)
+        return {**{n: _get_vcp(h, c) for n, c in VCP.items()}, **{n: _get_vcp(h, c) for c, n in VCP_MORE.items()}}, said
+    return None if d.internal else _ddc(d, ask)
 
 
 # --- ICC associations ---------------------------------------------------------

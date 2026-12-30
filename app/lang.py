@@ -35,7 +35,7 @@ TEXTS = {
     "Match colors": ("Đồng bộ màu", "色を同期", "同步颜色"),
     "Gives the other displays this one's brightness, color temperature, gamma, R/G/B, saturation and hue. "
     "Contrast stays, because every monitor has its own scale.": (
-        "Các màn còn lại nhận độ sáng, nhiệt độ màu, gamma, R/G/B, độ rực và sắc màu của màn đang chọn. "
+        "Các màn còn lại nhận độ sáng, nhiệt độ màu, gamma, R/G/B, độ bão hòa và sắc màu của màn đang chọn. "
         "Tương phản giữ riêng vì mỗi màn có thang khác nhau.",
         "選択中の画面の明るさ、色温度、ガンマ、RGB、彩度、色相を他の画面にも設定します。"
         "コントラストは機種ごとに目盛りが異なるため変更しません。",
@@ -48,6 +48,211 @@ TEXTS = {
         "コントラスト以外の変更がすべての画面に反映されます。写真による各画面の補正は保たれます。",
         "除对比度外，所有更改都会应用到全部显示器。各显示器的照片匹配结果会保留。"),
     "Reset this display": ("Đặt lại màn này", "この画面をリセット", "重置此显示器"),
+    # by feel, and colors inside the monitor
+    "By feel": (
+        "Theo cảm nhận",
+        "感覚で調整",
+        "按感觉调整"),
+    "What is wrong with the picture?": (
+        "Màn đang bị gì?",
+        "画面の気になる点は？",
+        "画面有什么问题？"),
+    "Too dark": (
+        "Tối quá",
+        "暗すぎる",
+        "太暗"),
+    "Too bright, glaring": (
+        "Chói quá",
+        "まぶしすぎる",
+        "太亮、刺眼"),
+    "I cannot see dark areas": (
+        "Không thấy rõ vùng tối",
+        "暗い部分が見えない",
+        "看不清暗处"),
+    "Black looks gray": (
+        "Màu đen bị xám",
+        "黒が灰色に見える",
+        "黑色发灰"),
+    "Has a blue tint": (
+        "Bị ám xanh dương",
+        "青みがかっている",
+        "偏蓝"),
+    "Has a yellow tint": (
+        "Bị ám vàng",
+        "黄みがかっている",
+        "偏黄"),
+    "Has a green tint": (
+        "Bị ám xanh lá",
+        "緑がかっている",
+        "偏绿"),
+    "Has a pink tint": (
+        "Bị ám hồng",
+        "ピンクがかっている",
+        "偏粉"),
+    "Has a red tint": (
+        "Bị ám đỏ",
+        "赤みがかっている",
+        "偏红"),
+    "Colors look pale": (
+        "Màu nhạt quá",
+        "色が薄い",
+        "颜色太淡"),
+    "Colors look too strong": (
+        "Màu gắt quá",
+        "色が濃すぎる",
+        "颜色太浓"),
+    "How would you like it?": (
+        "Bạn muốn màn thế nào?",
+        "どんな画面にしたいですか？",
+        "想要什么效果？"),
+    "A bit brighter": (
+        "Sáng hơn một chút",
+        "少し明るく",
+        "稍亮一点"),
+    "A bit darker": (
+        "Tối hơn một chút",
+        "少し暗く",
+        "稍暗一点"),
+    "A bit warmer (yellow)": (
+        "Ấm hơn (hơi vàng)",
+        "少し暖かく（黄色寄り）",
+        "稍暖（偏黄）"),
+    "A bit cooler (blue)": (
+        "Mát hơn (hơi xanh)",
+        "少し涼しく（青寄り）",
+        "稍冷（偏蓝）"),
+    "More vivid colors": (
+        "Màu tươi hơn",
+        "色を鮮やかに",
+        "颜色更鲜艳"),
+    "Calmer colors": (
+        "Màu dịu hơn",
+        "色を落ち着かせる",
+        "颜色更柔和"),
+    "Easier on the eyes": (
+        "Dịu mắt hơn",
+        "目にやさしく",
+        "更护眼"),
+    "What the app did": (
+        "App đã làm gì",
+        "行った調整",
+        "已做的调整"),
+    "Change": (
+        "Chỉnh",
+        "対象",
+        "调整"),
+    "All displays": (
+        "Tất cả các màn",
+        "すべての画面",
+        "所有显示器"),
+    "Click what you see or what you want. Each click is a small step. If you went too far, click the opposite: the steps get smaller until it fits.": (
+        "Bấm vào điều bạn thấy hoặc điều bạn muốn. Mỗi lần bấm là một nấc nhỏ. Nếu lỡ quá tay, bấm nút ngược lại: các nấc sẽ nhỏ dần cho đến khi vừa ý.",
+        "見えている症状か希望を選んでください。1 回押すごとに少しずつ変わります。行き過ぎたら反対のボタンを押すと、変化が小さくなりちょうどよい所に近づきます。",
+        "点击您看到的问题或想要的效果，每次只调一小步。如果调过头，请点相反的按钮，步幅会逐渐变小，直到合适。"),
+    "The light behind the picture changes, so the colors stay the same.": (
+        "Chỉ đổi độ sáng của đèn nền nên màu vẫn giữ nguyên.",
+        "バックライトの明るさだけが変わるので、色はそのままです。",
+        "只改变背光亮度，颜色保持不变。"),
+    "The brightness cannot go further, so the middle tones move instead. Black and white stay.": (
+        "Độ sáng đã hết mức nên app chỉnh các tông giữa. Đen và trắng giữ nguyên.",
+        "明るさはこれ以上変えられないため、中間の階調を調整しました。黒と白はそのままです。",
+        "亮度已到极限，因此改为调整中间调。黑与白保持不变。"),
+    "Going further would spoil the picture. Change the light in the room instead.": (
+        "Chỉnh thêm sẽ làm hỏng hình. Hãy đổi ánh sáng trong phòng.",
+        "これ以上は画質が崩れます。部屋の明るさを変えてみてください。",
+        "再调会损害画面，请改为调整室内光线。"),
+    "Dark areas get lighter, so details show.": (
+        "Vùng tối sáng lên để thấy rõ chi tiết.",
+        "暗い部分が明るくなり、細部が見えます。",
+        "暗处变亮，细节更清楚。"),
+    "Dark areas get deeper, so the picture looks less washed out.": (
+        "Vùng tối sâu hơn nên hình bớt bạc.",
+        "暗い部分が締まり、白っぽさが減ります。",
+        "暗处更深，画面不再发白。"),
+    "A tint this strong needs a photo. Use the Photo tab.": (
+        "Ám màu nặng thế này nên cân bằng ảnh. Hãy dùng tab Ảnh chụp.",
+        "ここまで強い色かぶりは写真での補正が必要です。「写真」タブをお使いください。",
+        "偏色这么严重需要用照片校正，请使用“照片”页。"),
+    "White and gray move toward neutral.": (
+        "Màu trắng và xám được kéo về trung tính.",
+        "白とグレーを無彩色に近づけました。",
+        "白色和灰色向中性靠拢。"),
+    "Gray stays gray; only the colors change.": (
+        "Màu xám giữ nguyên, chỉ các màu khác thay đổi.",
+        "グレーはそのままで、色だけが変わります。",
+        "灰色不变，只改变彩色。"),
+    "Going further would make skin look unnatural.": (
+        "Chỉnh thêm thì màu da sẽ mất tự nhiên.",
+        "これ以上は肌の色が不自然になります。",
+        "再调会让肤色不自然。"),
+    "Less blue light and a softer screen.": (
+        "Bớt ánh sáng xanh và màn dịu hơn.",
+        "青い光を減らし、画面をやわらかくしました。",
+        "减少蓝光，画面更柔和。"),
+    "White moves along the natural line from candle light to blue sky.": (
+        "Màu trắng đổi theo dải ánh sáng tự nhiên, từ ánh nến đến trời xanh.",
+        "白を、ろうそくの光から青空までの自然な光の色に沿って動かしました。",
+        "白色沿着从烛光到蓝天的自然光色变化。"),
+    "This is as far as it still looks good.": (
+        "Đây là mức xa nhất mà hình vẫn đẹp.",
+        "きれいに見えるのはここまでです。",
+        "再调就不好看了。"),
+    "This display cannot change that.": (
+        "Màn này không chỉnh được mục đó.",
+        "この画面では変更できません。",
+        "此显示器无法调整该项。"),
+    "Changed inside the monitor: {names}.": (
+        "Chỉnh trong màn: {names}.",
+        "モニター内で調整: {names}。",
+        "在显示器内调整：{names}。"),
+    "Changed through Windows: {names}.": (
+        "Chỉnh qua Windows: {names}.",
+        "Windows で調整: {names}。",
+        "通过 Windows 调整：{names}。"),
+    "Change colors inside the monitor when it allows that": (
+        "Chỉnh màu thẳng trong màn nếu màn cho phép",
+        "可能な場合はモニター内で色を調整する",
+        "显示器支持时在其内部调整颜色"),
+    "Otherwise, colors change through Windows. Turn this off if your monitor reacts strangely.": (
+        "Nếu không, màu được chỉnh qua Windows. Hãy tắt mục này nếu màn phản ứng lạ.",
+        "オフの場合は Windows で色を調整します。モニターの動作がおかしいときはオフにしてください。",
+        "否则通过 Windows 调整颜色。如果显示器反应异常，请关闭此项。"),
+    "Check the monitors": (
+        "Kiểm tra màn hình",
+        "モニターを確認",
+        "检查显示器"),
+    "Asking the monitors…": (
+        "Đang hỏi các màn…",
+        "モニターに問い合わせています…",
+        "正在询问显示器…"),
+    "Can be changed inside the monitor: {names}.": (
+        "Chỉnh được trong màn: {names}.",
+        "モニター内で調整できる項目: {names}。",
+        "可在显示器内调整：{names}。"),
+    "Not offered to the PC: {names}.": (
+        "Màn không cho máy tính chỉnh: {names}.",
+        "PC から変更できない項目: {names}。",
+        "不允许电脑调整：{names}。"),
+    "This display cannot be controlled from the PC. If its own menu has an option called DDC/CI, turn it on and check again.": (
+        "Màn này không cho điều khiển từ máy tính. Nếu menu của màn có mục DDC/CI, hãy bật lên rồi kiểm tra lại.",
+        "この画面は PC から操作できません。モニターのメニューに DDC/CI があればオンにして、もう一度確認してください。",
+        "无法从电脑控制此显示器。如果显示器菜单中有 DDC/CI 选项，请开启后重新检查。"),
+    "This only reads; nothing was changed. To get help, copy the result and send it.": (
+        "App chỉ đọc, không thay đổi gì. Cần hỗ trợ thì sao chép kết quả rồi gửi đi.",
+        "読み取りだけで、何も変更していません。相談するときは結果をコピーして送ってください。",
+        "仅读取信息，未做任何更改。如需帮助，请复制结果并发送。"),
+    "Copy the result": (
+        "Sao chép kết quả",
+        "結果をコピー",
+        "复制结果"),
+    "the monitor did not answer": (
+        "màn không trả lời",
+        "モニターが応答しませんでした",
+        "显示器没有响应"),
+    "a setting inside the monitor is not back yet": (
+        "chưa trả được một thiết lập trong màn",
+        "モニター内の設定を元に戻せませんでした",
+        "显示器内的某项设置未能恢复"),
     # photo
     "Photo": ("Ảnh chụp", "写真", "照片"),
     "Take the photo": ("Chụp ảnh", "写真を撮る", "拍照"),
@@ -144,7 +349,7 @@ TEXTS = {
     "Red": ("Đỏ", "赤", "红"),
     "Green": ("Lục", "緑", "绿"),
     "Blue": ("Lam", "青", "蓝"),
-    "Saturation": ("Độ rực", "彩度", "饱和度"),
+    "Saturation": ("Độ bão hòa", "彩度", "饱和度"),
     "Hue": ("Sắc màu", "色相", "色相"),
     "original colors": ("màu gốc", "元の色", "原始颜色"),
     "HDR is on. Turn HDR off to adjust this": (
@@ -185,7 +390,7 @@ TEXTS = {
         "昏暗房间：6500K，伽马 2.4，暗部更深。"),
     "Gaming": ("Chơi game", "ゲーム", "游戏"),
     "Richer colors and lifted shadows, so opponents are easier to see.": (
-        "Màu rực hơn, vùng tối sáng lên để dễ thấy đối thủ.", "色を鮮やかに、暗部を明るくして敵を見つけやすく。",
+        "Màu đậm hơn, vùng tối sáng lên để dễ thấy đối thủ.", "色を鮮やかに、暗部を明るくして敵を見つけやすく。",
         "颜色更鲜艳，暗部更亮，更容易发现对手。"),
     "Print": ("In ấn", "印刷", "印刷"),
     "Compare with prints: D50 white (5000K), gamma 2.2.": (
@@ -348,8 +553,6 @@ TEXTS = {
         "chưa gỡ được profile màu", "カラープロファイルを削除できませんでした", "颜色配置文件未能移除"),
     "the color curve is not back yet": (
         "chưa trả được bảng gamma", "ガンマを元に戻せませんでした", "伽马曲线未能恢复"),
-    "brightness or contrast is not back yet": (
-        "chưa trả được độ sáng hoặc tương phản", "明るさかコントラストを元に戻せませんでした", "亮度或对比度未能恢复"),
     "The backup of the original colors could not be read: {reason}. Try again later; nothing was changed.": (
         "Không đọc được bản sao lưu màu gốc: {reason}. Hãy thử mở lại sau; ứng dụng chưa thay đổi gì.",
         "元の色のバックアップを読み込めませんでした：{reason}。後でもう一度お試しください。何も変更していません。",

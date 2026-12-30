@@ -20,11 +20,13 @@ class Controller(QObject):
     changed = Signal()             # settings, on/off or countdown changed
     needs_login = Signal(bool)     # must the app run briefly at each sign-in to keep these colours?
     message = Signal(str, bool)    # text, is a problem
+    checked = Signal(object)       # what the monitors said about their own controls
     _finished = Signal(object)
 
     def __init__(self, folder):
         super().__init__()
-        self.store, self.applier = Store(folder), Applier(folder)
+        self.store = Store(folder)
+        self.applier = Applier(folder, self.store.option("control") == "monitor")
         # kept: what is saved. live: what is on screen; differs only while a very dark level is on trial.
         self.kept_on, self.kept = self.store.load_state()
         self.before = None
@@ -70,10 +72,40 @@ class Controller(QObject):
         raw, top = d.levels[name]
         return round(self.applier.original.get(d.key, {}).get("levels", {}).get(name, raw) * 100 / top)
 
-    def change(self, updates, matches={}):
+    def where(self, d, name):
+        """"monitor", "windows" or None: where a setting is changed for this display."""
+        if name in ("brightness", "contrast"):
+            return "monitor" if name in d.levels else None
+        if self.applier.in_monitor(d, name):
+            return "monitor"
+        return "windows" if d.mhc2_ok or d.ramp_ok and name not in ("saturation", "hue") else None
+
+    def use_monitor(self, on):
+        self.store.set_option("control", "monitor" if on else "windows")
+        self.applier.use_monitor = on
+        self.applier.refused.clear()
+        self._sync()
+        self.changed.emit()
+
+    def check_monitors(self):
+        """Ask every monitor what it can do; the answer comes with `checked`."""
+        def job():
+            out = []
+            for d in displays:
+                try:
+                    out.append((d, hw.check(d)))
+                except OSError:
+                    out.append((d, None))
+            self.checked.emit(out)
+        displays = list(self.displays)
+        self._pool.submit(job)
+
+    def change(self, updates, matches={}, new_step=False):
         """updates: {display key: settings}. matches: {display key: photo match, or None to remove it}. Applied and saved at once, except levels that could hide the screen."""
         now = time.monotonic()
-        if (matches or now - self._last_change > 1.5) and not self.seconds_left:  # one drag is one step to undo
+        if new_step:
+            self.flush()  # a click just before is a step of its own
+        if (new_step or matches or now - self._last_change > 1.5) and not self.seconds_left:  # one drag is one step to undo
             self.before = self._snapshot()
         self._last_change = now
         for key, s in updates.items():

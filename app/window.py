@@ -5,10 +5,11 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QIcon, QImage
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
                                QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout,
+                               QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout,
                                QWidget)
 
 import displays as hw
+import feel
 import lang
 import shortcuts
 from controller import CONFIRM_SECONDS
@@ -119,6 +120,8 @@ class Window(QWidget):
         self.c.message.connect(self.show_message)
         self.charts, self.reader = [], ThreadPoolExecutor(1)
         self.photo_read.connect(self.show_photo)
+        self.c.checked.connect(self.show_check)
+        self.feel = feel.Feel()
 
     def build(self):
         """Make everything inside the window. Runs again when the language changes."""
@@ -133,7 +136,7 @@ class Window(QWidget):
         page.setSpacing(0)
         page.addWidget(Banner())
         self.tabs, self.pages = Tabs(), QStackedWidget()
-        for title, build in ((tr("Color"), self.colour_page), (tr("Profiles"), self.profile_page),
+        for title, build in ((tr("Color"), self.colour_page), (tr("By feel"), self.feel_page), (tr("Profiles"), self.profile_page),
                              (tr("Photo"), self.photo_page), (tr("Settings"), self.settings_page)):
             self.tabs.addTab(title)
             self.pages.addWidget(build())
@@ -214,9 +217,57 @@ class Window(QWidget):
                 self.rows[n] = Row(n, tr(title), unit, grid, i, lambda n=n: self.slid(n))
             else:
                 grid.setRowMinimumHeight(i, 10)
+        self.places = self.note("")
+        self.places.setObjectName("quiet")
+        box.addWidget(self.places)
         strip = TestStrip()
         box.addWidget(strip)
         body.addWidget(self.manual, 0, 1)
+        return page
+
+    def feel_page(self):
+        page = QWidget()
+        body = QGridLayout(page)
+        body.setContentsMargins(20, 14, 20, 8)
+        body.setSpacing(14)
+        for column, (title, wishes) in enumerate((
+                (tr("What is wrong with the picture?"), (
+                    ("dark", tr("Too dark")), ("glaring", tr("Too bright, glaring")),
+                    ("shadows", tr("I cannot see dark areas")), ("faded", tr("Black looks gray")),
+                    ("blue", tr("Has a blue tint")), ("yellow", tr("Has a yellow tint")),
+                    ("green", tr("Has a green tint")), ("pink", tr("Has a pink tint")),
+                    ("red", tr("Has a red tint")), ("pale", tr("Colors look pale")),
+                    ("strong", tr("Colors look too strong")))),
+                (tr("How would you like it?"), (
+                    ("brighter", tr("A bit brighter")), ("darker", tr("A bit darker")),
+                    ("warmer", tr("A bit warmer (yellow)")), ("cooler", tr("A bit cooler (blue)")),
+                    ("vivid", tr("More vivid colors")), ("calm", tr("Calmer colors")),
+                    ("rest", tr("Easier on the eyes")))))):
+            card, box = panel(title)
+            grid = QGridLayout()
+            grid.setSpacing(8)
+            box.addLayout(grid)
+            box.addStretch(1)
+            for i, (wish, text) in enumerate(wishes):
+                b = QPushButton(text)
+                b.clicked.connect(lambda _=False, wish=wish: self.wish(wish))
+                grid.addWidget(b, i // 2, i % 2)
+            body.addWidget(card, 0, column)
+            body.setColumnStretch(column, 1)
+        card, box = panel(tr("What the app did"))
+        line = QHBoxLayout()
+        line.addWidget(QLabel(tr("Change")))
+        self.feel_target = Picker()
+        self.feel_target.setAccessibleName(tr("Change"))
+        line.addWidget(self.feel_target, 1)
+        box.addLayout(line)
+        self.feel_result = self.note(tr("Click what you see or what you want. Each click is a small step. If you went too "
+                                        "far, click the opposite: the steps get smaller until it fits."))
+        self.feel_result.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        box.addWidget(self.feel_result, 1)
+        box.addWidget(TestStrip())
+        body.addWidget(card, 1, 0, 1, 2)
+        body.setRowStretch(1, 1)
         return page
 
     def profile_page(self):
@@ -347,6 +398,17 @@ class Window(QWidget):
         card, self.display_list = panel(tr("Displays"))
         self.display_rows = QVBoxLayout()
         self.display_list.addLayout(self.display_rows)
+        line = QHBoxLayout()
+        self.monitor_box = QCheckBox(tr("Change colors inside the monitor when it allows that"))
+        self.monitor_box.setToolTip(tr("Otherwise, colors change through Windows. Turn this off if your monitor reacts "
+                                       "strangely."))
+        self.monitor_box.setChecked(self.c.store.option("control") == "monitor")
+        self.monitor_box.clicked.connect(lambda on: self.guard(lambda: self.c.use_monitor(on)))
+        self.check_button = QPushButton(tr("Check the monitors"))
+        self.check_button.clicked.connect(self.check_monitors)
+        line.addWidget(self.monitor_box, 1)
+        line.addWidget(self.check_button)
+        self.display_list.addLayout(line)
         body.addWidget(card)
         card, box = panel(tr("Saving and restoring"))
         for text in (tr("Every change is saved at once. The colors stay after you close the app or "
@@ -426,6 +488,15 @@ class Window(QWidget):
             self.display_rows.addWidget(row)
         self.picker.setCurrentIndex(max(0, self.picker.findData(chosen)))
         self.picker.blockSignals(False)
+        chosen = self.feel_target.currentData()
+        self.feel_target.clear()
+        if len(self.c.displays) > 1:
+            self.feel_target.addItem(tr("All displays"), None)
+        for d in self.c.displays:
+            self.feel_target.addItem(self.name_of(d), d.key)
+        self.feel_target.setCurrentIndex(max(0, self.feel_target.findData(chosen)))
+        self.pages.widget(1).setEnabled(bool(self.c.displays))
+        self.check_button.setEnabled(bool(self.c.displays))
         for w in (self.presets, self.manual):
             w.setEnabled(bool(self.c.displays))
         several = len(self.c.displays) > 1
@@ -446,11 +517,16 @@ class Window(QWidget):
                 value = self.c.percent(d, name)
                 if name not in d.levels:
                     reason = tr("This monitor cannot be adjusted from the computer")
-            elif name in ("saturation", "hue"):
-                reason = "" if d.mhc2_ok else hdr if d.hdr else tr("The graphics card does not support this here")
-            elif not (d.ramp_ok or d.mhc2_ok):
-                reason = hdr if d.hdr else tr("This display does not support color curves")
+            elif not self.c.where(d, name):
+                reason = hdr if d.hdr else tr("The graphics card does not support this here") if name in (
+                    "saturation", "hue") else tr("This display does not support color curves")
             row.show(value, reason)
+        names = {place: ", ".join(tr(title) for n, title, _ in filter(None, ROWS) if self.c.where(d, n) == place)
+                 for place in ("monitor", "windows")}
+        self.places.setText("\n".join(
+            text.format(names=names[place]) for place, text in (
+                ("monitor", tr("Changed inside the monitor: {names}.")),
+                ("windows", tr("Changed through Windows: {names}."))) if names[place]))
 
     def show_state(self):
         self.show_settings()
@@ -493,6 +569,23 @@ class Window(QWidget):
         self.c.store.set_option("follow", "on" if on else "off")
         if on and self.key():
             self.c.match_others(self.key())
+
+    def wish(self, wish):
+        target = self.feel_target.currentData()
+        size, updates, lines = self.feel.step(wish, target), {}, []
+        titles = {n: (tr(t), u) for n, t, u in filter(None, ROWS)}
+        for d in self.c.displays:
+            if target not in (None, d.key):
+                continue
+            s = {**self.c.settings(d.key), "brightness": self.c.percent(d, "brightness")}
+            changes, why = feel.change(wish, s, size, {n for n in titles if self.c.where(d, n)})
+            if changes:
+                updates[d.key] = {**self.c.settings(d.key), **changes}
+            did = ", ".join(f"{titles[n][0]} {s[n]:g} → {v:g}{titles[n][1]}" for n, v in changes.items())
+            lines.append(f"{self.name_of(d)}: {did + '. ' if did else ''}{why}")
+        if updates:
+            self.c.change(updates, new_step=True)
+        self.feel_result.setText("\n".join(lines))
 
     def use_preset(self, preset):
         keys = [d.key for d in self.c.displays] if self.all_displays.isChecked() or self.follow.isChecked() else [self.key()]
@@ -743,7 +836,7 @@ class Window(QWidget):
         import solve
         _, _, _, displays, entries = zip(*self.measured.displays)
         return displays, solve.match(self.measured.colours, [shown(e) for e in entries], self.goal.currentIndex(),
-                                     [d.mhc2_ok for d in displays])
+                                     [bool(self.c.where(d, "saturation")) for d in displays])
 
     def show_differences(self):
         if not self.measured:
@@ -761,11 +854,11 @@ class Window(QWidget):
         goal, entries = self.goal.currentIndex(), [e for *_, e in self.measured.displays]
         # The photo only sets the match of each display. The colors chosen since then stay, those of the goal for all.
         chosen, base = self.c.settings(displays[goal].key), entries[goal]["settings"]
-        if not displays[goal].mhc2_ok:  # it shows 100%, whatever is stored
+        if not self.c.where(displays[goal], "saturation"):  # it shows 100%, whatever is stored
             chosen, base = {**chosen, "saturation": 100}, {**base, "saturation": 100}
         self.c.change({d.key: {**chosen, **{k: self.c.settings(d.key)[k] for k in ("brightness", "contrast")}}
                        for d in displays},
-                      {d.key: e["match"] if i == goal else solve.as_match(s, base, e["match"], d.mhc2_ok)
+                      {d.key: e["match"] if i == goal else solve.as_match(s, base, e["match"], bool(self.c.where(d, "saturation")))
                        for i, (d, s, e) in enumerate(zip(displays, settings, entries))})
         self.photo_match.setEnabled(False)  # the photo no longer shows how the displays look
         self.measured = None
@@ -773,6 +866,46 @@ class Window(QWidget):
                                      "For a finer match, show the charts again and take a new photo."))
 
     # --- settings ---
+
+    def check_monitors(self):
+        self.check_button.setEnabled(False)
+        self.show_message(tr("Asking the monitors…"), False)
+        self.c.check_monitors()
+
+    def show_check(self, answers):
+        """What each monitor lets this PC change, in words and with the raw numbers for whoever helps."""
+        self.check_button.setEnabled(True)
+        self.show_message("", False)
+        parts = []
+        for d, answer in answers:
+            lines = [f"{self.name_of(d)} ({tr(d.connector)})"]
+            found, said = answer or ({}, "")
+            if not any(found.values()):
+                lines.append(tr("This display cannot be controlled from the PC. If its own menu has an option called "
+                                "DDC/CI, turn it on and check again."))
+            else:
+                rows = [(n, tr(t)) for n, t, _ in filter(None, ROWS) if n in hw.VCP]
+                yes, no = (", ".join(t for n, t in rows if bool(found[n]) == want) for want in (True, False))
+                lines.append(tr("Can be changed inside the monitor: {names}.").format(names=yes))
+                if no:
+                    lines.append(tr("Not offered to the PC: {names}.").format(names=no))
+                lines.append("; ".join(f"{n} {v[0]}/{v[1]}" for n, v in found.items() if v))
+                lines.append(said)
+            parts.append("\n".join(filter(None, lines)))
+        text = "\n\n".join(parts)
+        box = QDialog(self)
+        box.setWindowTitle(tr("Check the monitors"))
+        box.resize(640, 420)
+        page, view, buttons = QVBoxLayout(box), QPlainTextEdit(text), QDialogButtonBox()
+        view.setReadOnly(True)
+        copy = buttons.addButton(tr("Copy the result"), QDialogButtonBox.ActionRole)
+        copy.clicked.connect(lambda: QGuiApplication.clipboard().setText(text))
+        buttons.addButton(tr("OK"), QDialogButtonBox.AcceptRole)
+        buttons.accepted.connect(box.accept)
+        page.addWidget(self.note(tr("This only reads; nothing was changed. To get help, copy the result and send it.")))
+        page.addWidget(view, 1)
+        page.addWidget(buttons)
+        box.exec()
 
     def set_shortcut(self, box, place, on):
         self.guard(lambda: shortcuts.switch(place, on))

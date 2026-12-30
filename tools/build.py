@@ -10,7 +10,7 @@ from pathlib import Path
 
 import PyInstaller.__main__
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 ROOT = Path(__file__).parents[1]
 DIST = ROOT / "dist"
 sys.path.insert(0, str(ROOT / "app"))

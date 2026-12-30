@@ -16,7 +16,8 @@ NEUTRAL = {k: v[2] for k, v in LIMITS.items()}
 SPECS = {"name": "Display name", "panel": "Panel (IPS, VA, OLED…)", "size": "Size (inches)",
          "nits": "Peak brightness (nits)", "gamut": "Color gamut (such as 99% sRGB)",
          "gamma": "Gamma", "white": "Color temperature (K)"}
-OPTIONS = {"language": list(LANGUAGES), "profile_view": ["icons", "list"], "follow": ["off", "on"]}
+OPTIONS = {"language": list(LANGUAGES), "profile_view": ["icons", "list"], "follow": ["off", "on"],
+           "control": ["monitor", "windows"]}
 MATCH = {"red": (50, 100), "green": (50, 100), "blue": (50, 100), "saturation": (10, 400)}  # percent of the setting
 MAX_FILE = 1_000_000
 

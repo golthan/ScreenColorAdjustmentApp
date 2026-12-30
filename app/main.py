@@ -88,7 +88,7 @@ def run_once(restoring):
         targets = {k: shown(v) for k, v in kept.items()}
         found = hw.enumerate_displays()
         hw.adopt(targets, found)
-        problems = Applier(FOLDER).apply(found, targets, True) if on else []
+        problems = Applier(FOLDER, store.option("control") == "monitor").apply(found, targets, True) if on else []
     if sys.stdout:  # there is none under pythonw
         sys.stdout.reconfigure(encoding="utf-8")
         print("\n".join(problems) or tr("Done."))
